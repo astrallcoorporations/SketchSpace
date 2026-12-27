@@ -97,8 +97,11 @@ export function CritiqueThreadList({
   return (
     <div className="mt-10 border-t-2 border-border pt-6">
       <div className="flex items-center justify-between gap-3">
-        <h2 className="text-sm font-medium text-muted-foreground">
-          Critique {critique.threads.length > 0 && `(${critique.threads.length})`}
+        <h2 className="flex items-baseline gap-2 font-display text-3xl leading-none uppercase">
+          Critique
+          {critique.threads.length > 0 && (
+            <span className="font-code text-sm text-muted-foreground">{critique.threads.length}</span>
+          )}
         </h2>
         {currentUserId && (
           <Button variant={pinMode ? 'brand' : 'outline'} size="sm" className="gap-1.5" onClick={() => onPinModeChange(!pinMode)}>
@@ -109,9 +112,9 @@ export function CritiqueThreadList({
       </div>
 
       {currentUserId && !pinMode && (
-        <div className="mt-4 flex gap-3">
-          <Textarea rows={2} placeholder="Leave a general comment…" value={draft} onChange={(e) => setDraft(e.target.value)} />
-          <Button variant="brand" disabled={busy || !draft.trim()} onClick={() => void submitGeneral()} className="self-end">
+        <div className="mt-4 flex flex-col gap-2">
+          <Textarea rows={3} aria-label="General comment" placeholder="Leave a general comment…" value={draft} onChange={(e) => setDraft(e.target.value)} />
+          <Button variant="brand" size="sm" disabled={busy || !draft.trim()} onClick={() => void submitGeneral()} className="self-end">
             Post
           </Button>
         </div>

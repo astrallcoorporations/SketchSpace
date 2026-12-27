@@ -1,12 +1,11 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
+import { Link } from 'react-router-dom'
 import { toast } from 'sonner'
-import { PageTitle } from '@/components/shared/page-header'
+import { PageHeader } from '@/components/shared/page-header'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Label } from '@/components/ui/label'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
-import { Separator } from '@/components/ui/separator'
 import { TagInput } from '@/components/shared/tag-input'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useAuth } from '@/hooks/use-auth'
@@ -24,6 +23,19 @@ function parseSocialLinks(value: unknown): SocialLink[] {
   return value.filter(
     (item): item is SocialLink =>
       typeof item === 'object' && item !== null && 'label' in item && 'url' in item,
+  )
+}
+
+/** One topic per band: what it is on the left, its fields on the right. */
+function Section({ title, hint, children }: { title: string; hint?: string; children: ReactNode }) {
+  return (
+    <section className="grid gap-x-10 gap-y-5 border-t-2 border-border py-9 md:grid-cols-[15rem_minmax(0,1fr)]">
+      <div>
+        <h2 className="font-display text-3xl leading-none uppercase">{title}</h2>
+        {hint && <p className="mt-2 text-sm text-muted-foreground">{hint}</p>}
+      </div>
+      <div className="min-w-0 space-y-6">{children}</div>
+    </section>
   )
 }
 
@@ -53,9 +65,9 @@ export function SettingsPage() {
 
   if (loading || !profile || !user) {
     return (
-      <div className="mx-auto w-full max-w-2xl px-6 py-10">
-        <Skeleton className="h-7 w-28" />
-        <div className="mt-6 rounded-md border-2 border-border p-6">
+      <div className="mx-auto w-full max-w-5xl px-4 py-8 sm:px-6 sm:py-10">
+        <Skeleton className="h-16 w-64" />
+        <div className="mt-8">
           <Skeleton className="h-40 w-full rounded-md" />
           <Skeleton className="-mt-10 ml-2 size-20 rounded-full border-4 border-background" />
           <div className="mt-8 grid grid-cols-2 gap-4">
@@ -78,7 +90,12 @@ export function SettingsPage() {
         bio: bio || null,
         favorite_mediums: mediums,
         skills,
-        social_links: socialLinks.filter((l) => l.label && l.url),
+        social_links: socialLinks
+          .filter((l) => l.label.trim() && l.url.trim())
+          .map(({ label, url }) => ({
+            label: label.trim(),
+            url: /^[a-z][a-z0-9+.-]*:/i.test(url.trim()) ? url.trim() : `https://${url.trim()}`,
+          })),
         accent_color: accentColor,
       })
       setProfile(updated)
@@ -91,99 +108,96 @@ export function SettingsPage() {
   }
 
   return (
-    <div className="mx-auto w-full max-w-2xl px-6 py-10 page-enter">
-      <PageTitle>Settings</PageTitle>
+    <div className="mx-auto w-full max-w-5xl px-4 py-8 sm:px-6 sm:py-10">
+      <PageHeader
+        title="Settings"
+        actions={
+          <Button asChild variant="outline">
+            <Link to={`/u/${profile.username}`}>View your page</Link>
+          </Button>
+        }
+      />
 
-      <Card className="mt-6 transition-shadow duration-300">
-        <CardHeader>
-          <CardTitle className="text-base">Profile</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-6">
-          <BannerUpload
-            bannerUrl={profile.banner_url}
-            onUpload={async (file) => {
-              const updated = await uploadBanner(user.id, file)
-              setProfile(updated)
-            }}
-          />
-
-          <div className="-mt-14 ml-2">
-            <AvatarUpload
-              avatarUrl={profile.avatar_url}
-              fallback={profile.username[0]?.toUpperCase() ?? '?'}
+      <form
+        className="mt-8"
+        onSubmit={(e) => {
+          e.preventDefault()
+          void handleSave()
+        }}
+      >
+        <Section title="Pictures" hint="These save as soon as you pick them.">
+          <div>
+            <BannerUpload
+              bannerUrl={profile.banner_url}
               onUpload={async (file) => {
-                const updated = await uploadAvatar(user.id, file)
+                const updated = await uploadBanner(user.id, file)
                 setProfile(updated)
               }}
             />
-          </div>
-
-          <div className="grid grid-cols-2 gap-4">
-            <div className="space-y-2">
-              <Label htmlFor="username">Username</Label>
-              <Input id="username" value={username} onChange={(e) => setUsername(e.target.value)} className="input-focus-glow" />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="display-name">Display name</Label>
-              <Input
-                id="display-name"
-                value={displayName}
-                onChange={(e) => setDisplayName(e.target.value)}
-                className="input-focus-glow"
+            <div className="relative -mt-12 ml-4 w-fit">
+              <AvatarUpload
+                avatarUrl={profile.avatar_url}
+                fallback={profile.username[0]?.toUpperCase() ?? '?'}
+                onUpload={async (file) => {
+                  const updated = await uploadAvatar(user.id, file)
+                  setProfile(updated)
+                }}
               />
             </div>
           </div>
+        </Section>
 
+        <Section title="About you" hint="Shown on your public page.">
+          <div className="grid gap-6 sm:grid-cols-2">
+            <div className="space-y-2">
+              <Label htmlFor="display-name">Display name</Label>
+              <Input id="display-name" value={displayName} onChange={(e) => setDisplayName(e.target.value)} />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="username">Username</Label>
+              <Input id="username" value={username} onChange={(e) => setUsername(e.target.value)} required />
+            </div>
+          </div>
           <div className="space-y-2">
             <Label htmlFor="bio">Bio</Label>
-            <Textarea id="bio" rows={3} value={bio} onChange={(e) => setBio(e.target.value)} className="input-focus-glow" />
+            <Textarea id="bio" rows={4} value={bio} onChange={(e) => setBio(e.target.value)} />
           </div>
-
           <div className="space-y-2">
             <Label>Favorite mediums</Label>
             <TagInput value={mediums} onChange={setMediums} placeholder="Oil painting, 3D…" />
           </div>
-
           <div className="space-y-2">
             <Label>Skills</Label>
             <TagInput value={skills} onChange={setSkills} placeholder="Perspective, color theory…" />
           </div>
+        </Section>
 
-          <div className="space-y-2">
-            <Label>Social links</Label>
-            <SocialLinksEditor value={socialLinks} onChange={setSocialLinks} />
-          </div>
+        <Section title="Links" hint="Where else people can find your work.">
+          <SocialLinksEditor value={socialLinks} onChange={setSocialLinks} />
+        </Section>
 
-          <div className="space-y-2">
-            <Label>Accent color</Label>
-            <p className="text-xs text-muted-foreground">
-              Tints your public profile page — the rest of SketchSpace stays as-is.
-            </p>
-            <AccentColorPicker value={accentColor} onChange={setAccentColor} />
-          </div>
+        <Section title="Accent color" hint="Rings your picture on your public page.">
+          <AccentColorPicker value={accentColor} onChange={setAccentColor} />
+        </Section>
 
-          <Button variant="brand" disabled={saving || !username.trim()} onClick={handleSave}>
+        <div className="sticky bottom-0 z-10 flex justify-end border-t-2 border-border bg-background py-4">
+          <Button type="submit" variant="brand" disabled={saving || !username.trim()}>
             {saving ? 'Saving…' : 'Save changes'}
           </Button>
-        </CardContent>
-      </Card>
+        </div>
+      </form>
 
-      <Card className="mt-6 transition-shadow duration-300">
-        <CardHeader>
-          <CardTitle className="text-base">Account</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="space-y-1.5">
-            <Label>Email</Label>
-            <p className="text-sm text-muted-foreground">{user.email}</p>
+      <Section title="Account">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="min-w-0">
+            <p className="text-sm font-medium">Email</p>
+            <p className="mt-1 truncate text-muted-foreground">{user.email}</p>
           </div>
-          <Separator />
           <Button variant="outline" onClick={() => signOut()}>
             Sign out
           </Button>
-        </CardContent>
-      </Card>
+        </div>
+      </Section>
     </div>
   )
 }
-

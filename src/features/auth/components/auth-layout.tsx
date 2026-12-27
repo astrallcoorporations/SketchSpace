@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'rea
 import { Link } from 'react-router-dom'
 import { Reveal } from '@/components/motion/reveal'
 import { CanvasErrorBoundary } from '@/components/canvas-error-boundary'
+import { VIOLET_GROUND } from '@/features/landing/hero/ink-palette'
 import { useMediaQuery } from '@/hooks/use-media-query'
 
 const HeroScene = lazy(() =>
@@ -45,16 +46,12 @@ export function AuthLayout({ children, title, visualCopy }: AuthLayoutProps) {
   return (
     <div className="grid min-h-svh grid-rows-[auto_1fr] lg:grid-rows-none lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)]">
       <div className="relative flex flex-col justify-between overflow-hidden bg-pass-v6 px-6 py-5 text-foreground sm:px-10 sm:py-6 lg:min-h-svh lg:p-10">
-        {/* CSS backdrop paints first; the animated ink scene fades in over it on desktop. */}
-        <div className="absolute inset-0" aria-hidden="true">
-          <div className="bg-noise absolute inset-0" />
-          <div className="absolute inset-0 bg-gradient-to-br from-brand/40 via-transparent to-transparent" />
-        </div>
+        {/* The flat panel paints first; the animated ink scene fades in over it on desktop. */}
         {sceneReady && (
           <div className="absolute inset-0 animate-in fade-in duration-700" aria-hidden="true">
             <CanvasErrorBoundary fallback={null}>
               <Suspense fallback={null}>
-                <HeroScene morphProgress={morphProgress} />
+                <HeroScene morphProgress={morphProgress} palette={VIOLET_GROUND} />
               </Suspense>
             </CanvasErrorBoundary>
           </div>

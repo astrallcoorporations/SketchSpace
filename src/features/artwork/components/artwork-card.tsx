@@ -1,3 +1,4 @@
+import { useState, type CSSProperties } from 'react'
 import { Link } from 'react-router-dom'
 import { Lock, EyeOff, Check } from 'lucide-react'
 import { cn } from '@/lib/utils'
@@ -12,7 +13,12 @@ const visibilityIcon = {
 
 const visibilityLabel = { unlisted: 'Unlisted', private: 'Private' } as const
 
-/** A piece mounted on a paper sheet, its label sewn on underneath. */
+/** Share of a wall row a piece takes. Panoramas and scrolls are cropped so they cannot swallow a row. */
+function wallStyle(ratio: number): CSSProperties {
+  return { flexGrow: ratio * 100, flexBasis: `calc(var(--row) * ${ratio})` }
+}
+
+/** A piece mounted on a paper sheet, its label sewn on underneath. Sized to hang in an ArtWall. */
 export function ArtworkCard({
   artwork,
   selectable = false,
@@ -30,20 +36,23 @@ export function ArtworkCard({
   const artist = showArtist ? artwork.profiles?.display_name || artwork.profiles?.username : null
   const VisibilityIcon = visibilityIcon[artwork.visibility as keyof typeof visibilityIcon]
   const src = sanitizeImageUrl(artwork.cover_image_url)
+  const [ratio, setRatio] = useState(1)
 
   const inner = (
-    <div className="sheet p-2">
-      <div className="relative overflow-hidden bg-paper-rule">
-        {src ? (
+    <div className="sheet flex h-full flex-col p-2">
+      <div className="relative w-full grow overflow-hidden bg-paper-rule" style={{ aspectRatio: ratio }}>
+        {src && (
           <img
             src={src}
             alt={artwork.title}
             loading="lazy"
             crossOrigin="anonymous"
-            className="w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03]"
+            onLoad={(e) => {
+              const { naturalWidth: w, naturalHeight: h } = e.currentTarget
+              if (w && h) setRatio(Math.min(2.2, Math.max(0.6, w / h)))
+            }}
+            className="absolute inset-0 size-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03]"
           />
-        ) : (
-          <div className="aspect-square w-full" />
         )}
         {VisibilityIcon && (
           <span
@@ -80,10 +89,11 @@ export function ArtworkCard({
       <button
         type="button"
         onClick={onToggleSelect}
+        style={wallStyle(ratio)}
         aria-pressed={selected}
         aria-label={selected ? `Deselect ${artwork.title}` : `Select ${artwork.title}`}
         className={cn(
-          'group block w-full rounded-md text-left outline-offset-2 transition-shadow duration-200',
+          'group block min-w-0 rounded-md text-left outline-offset-2 transition-shadow duration-200',
           selected && 'ring-2 ring-ink-magenta-light ring-offset-2 ring-offset-background',
         )}
       >
@@ -93,12 +103,12 @@ export function ArtworkCard({
   }
 
   return (
-    <Link to={`/artwork/${artwork.id}`} className="group block rounded-md">
+    <Link to={`/artwork/${artwork.id}`} style={wallStyle(ratio)} className="group block min-w-0 rounded-md">
       {inner}
     </Link>
   )
 }
 
-export function ArtworkCardSkeleton({ heightClass = 'h-64' }: { heightClass?: string }) {
-  return <div className={`mb-4 animate-skeleton rounded-md ${heightClass}`} />
+export function ArtworkCardSkeleton({ ratio = 1 }: { ratio?: number }) {
+  return <div className="min-w-0 animate-skeleton rounded-[4px]" style={{ ...wallStyle(ratio), height: 'var(--row)' }} />
 }

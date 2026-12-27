@@ -231,7 +231,8 @@
   font-family: var(--font-display);
   font-stretch: 62%;
   font-weight: 860;
-  letter-spacing: -0.01em;
+  /* Heavy condensed letters clot when small: a fixed pixel of air fades out as the size grows. */
+  letter-spacing: calc(1.1px - 0.01em);
 }
 
 /* Codes, dates, counts. Data only, never prose. */

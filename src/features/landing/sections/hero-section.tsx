@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button'
 import { CanvasErrorBoundary } from '@/components/canvas-error-boundary'
 import { gsap, ScrollTrigger } from '@/lib/gsap'
 import { useMediaQuery, usePrefersReducedMotion } from '@/hooks/use-media-query'
-import type { InkPalette } from '@/features/landing/hero/ink-shader-material'
+import { VIOLET_GROUND } from '@/features/landing/hero/ink-palette'
 import { MarkerSwatch } from '@/components/swatch/marker-swatch'
 import { MarkerScribble } from '@/components/swatch/marker-scribble'
 import type { InkName } from '@/components/swatch/marker-ink'
@@ -13,9 +13,6 @@ import { growthStats } from '@/features/landing/content'
 const HeroScene = lazy(() =>
   import('@/features/landing/hero/hero-scene').then((m) => ({ default: m.HeroScene })),
 )
-
-// The original ink-flow hero, re-inked for the violet ground: the paper is the deepest pass.
-const VIOLET_GROUND: InkPalette = { paper: '#1a1022', brand: '#8b5cf6', brand2: '#ec4899', ink: '#f4ecfa' }
 
 // An example year: the same eight swatches, refilled each quarter with more passes.
 const months = ['Jan', 'Apr', 'Jul', 'Oct'] as const

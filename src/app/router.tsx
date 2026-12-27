@@ -1,5 +1,5 @@
-import { lazy, Suspense } from 'react'
-import { createBrowserRouter, Navigate, RouterProvider } from 'react-router-dom'
+import { lazy, Suspense, useLayoutEffect } from 'react'
+import { createBrowserRouter, Navigate, Outlet, RouterProvider, useLocation, useNavigationType } from 'react-router-dom'
 import { RouteLoader } from '@/components/layout/route-loader'
 import { ProtectedRoute } from '@/components/layout/protected-route'
 import { ErrorBoundary } from '@/components/layout/error-boundary'
@@ -65,7 +65,17 @@ function RootRoute() {
   return withSuspense(<LandingPage />)
 }
 
-const router = createBrowserRouter([
+/** A new page opens at its top. Back and forward keep the browser's own scroll position. */
+function RootLayout() {
+  const { pathname, hash } = useLocation()
+  const navigation = useNavigationType()
+  useLayoutEffect(() => {
+    if (navigation !== 'POP' && !hash) window.scrollTo({ top: 0, behavior: 'instant' })
+  }, [pathname, hash, navigation])
+  return <Outlet />
+}
+
+const router = createBrowserRouter([{ element: <RootLayout />, children: [
   { path: '/', element: <RootRoute /> },
 
   // Public pages
@@ -103,7 +113,7 @@ const router = createBrowserRouter([
   { path: '/u/:username', element: <AppPage><PublicProfilePage /></AppPage> },
 
   { path: '*', element: withSuspense(<NotFoundPage />) },
-])
+] }])
 
 export function AppRouter() {
   return <RouterProvider router={router} />

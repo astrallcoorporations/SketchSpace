@@ -9,20 +9,19 @@ import { EmptyState } from '@/features/shell/components/empty-state'
 import { useAuth } from '@/hooks/use-auth'
 import { useInfiniteArtworks } from '@/features/artwork/hooks/use-infinite-artworks'
 import { useIntersectionObserver } from '@/hooks/use-intersection-observer'
-import { MasonryGrid, MasonryItem } from '@/features/artwork/components/masonry-grid'
-import { ArtworkCard, ArtworkCardSkeleton } from '@/features/artwork/components/artwork-card'
+import { ArtWall } from '@/features/artwork/components/art-wall'
+import { ArtworkCard } from '@/features/artwork/components/artwork-card'
 import { UploadDialog } from '@/features/artwork/components/upload-dialog'
 import { BulkActionBar } from '@/features/artwork/components/bulk-action-bar'
 import { FilterBar, type PortfolioFilters } from '@/features/artwork/components/filter-bar'
 import { getOwnerFacets, listCollections } from '@/features/artwork/api'
 import type { Collection } from '@/features/artwork/types'
-import { StaggerGroup, staggerItem } from '@/components/motion/reveal'
-import { motion } from 'framer-motion'
 
 export function PortfolioPage() {
   const { user } = useAuth()
   const [searchParams, setSearchParams] = useSearchParams()
-  const [search, setSearch] = useState(() => searchParams.get('q') ?? '')
+  // The URL holds the search, so the top bar can change it while this page is open.
+  const search = searchParams.get('q') ?? ''
   const [uploadOpen, setUploadOpen] = useState(false)
   const [filters, setFilters] = useState<PortfolioFilters>({
     visibility: 'all',
@@ -60,7 +59,6 @@ export function PortfolioPage() {
   }, [user, refreshCollections])
 
   function handleSearchChange(value: string) {
-    setSearch(value)
     setSearchParams(value ? { q: value } : {}, { replace: true })
   }
 
@@ -129,28 +127,17 @@ export function PortfolioPage() {
             No artwork matches these filters.
           </p>
         ) : (
-          <StaggerGroup>
-            <MasonryGrid>
-              {items.map((artwork) => (
-                <MasonryItem key={artwork.id}>
-                  <motion.div variants={staggerItem}>
-                    <ArtworkCard
-                      artwork={artwork}
-                      selectable={selecting}
-                      selected={selectedIds.includes(artwork.id)}
-                      onToggleSelect={() => toggleSelect(artwork.id)}
-                    />
-                  </motion.div>
-                </MasonryItem>
-              ))}
-              {loading &&
-                Array.from({ length: 6 }).map((_, i) => (
-                  <MasonryItem key={`skeleton-${i}`}>
-                    <ArtworkCardSkeleton heightClass={i % 2 === 0 ? 'h-72' : 'h-52'} />
-                  </MasonryItem>
-                ))}
-            </MasonryGrid>
-          </StaggerGroup>
+          <ArtWall loading={loading}>
+            {items.map((artwork) => (
+              <ArtworkCard
+                key={artwork.id}
+                artwork={artwork}
+                selectable={selecting}
+                selected={selectedIds.includes(artwork.id)}
+                onToggleSelect={() => toggleSelect(artwork.id)}
+              />
+            ))}
+          </ArtWall>
         )}
         <div ref={sentinelRef} className="h-1" />
       </div>

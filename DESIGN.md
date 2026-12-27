@@ -32,21 +32,21 @@ typography:
     fontSize: "clamp(3.2rem, 7.4vw, 6rem)"
     fontWeight: 860
     lineHeight: 0.86
-    letterSpacing: "-0.01em"
+    letterSpacing: "calc(1.1px - 0.01em)"
     fontVariation: "'wdth' 62"
   headline:
     fontFamily: "'Anybody Variable', 'Geist Variable', sans-serif"
     fontSize: "3rem"
     fontWeight: 860
     lineHeight: 0.9
-    letterSpacing: "-0.01em"
+    letterSpacing: "calc(1.1px - 0.01em)"
     fontVariation: "'wdth' 62"
   title:
     fontFamily: "'Anybody Variable', 'Geist Variable', sans-serif"
     fontSize: "1.875rem"
     fontWeight: 860
     lineHeight: 1
-    letterSpacing: "-0.01em"
+    letterSpacing: "calc(1.1px - 0.01em)"
     fontVariation: "'wdth' 62"
   body:
     fontFamily: "'Geist Variable', ui-sans-serif, system-ui, sans-serif"
@@ -240,6 +240,8 @@ One violet marker family from paper to the deepest pass, with three pinned brand
 ### Named Rules
 **The Barrel Lettering Rule.** The display face is always condensed, heavy and uppercase, and only for headings, the wordmark, avatar initials and big figures. It never sets a paragraph.
 
+**The Air Rule.** The display face carries a fixed 1.1px of tracking minus 0.01em, so letters stay separate at 20px and tighten as they grow. Avatar initials below 40px use Geist semibold; the heavy face clots there.
+
 **The Data-Only Mono Rule.** Martian Mono is for codes, dates and counts. It never sets prose, buttons or headings.
 
 **The Standalone Heading Rule.** A heading stands alone. No eyebrow or kicker label sits above it; the old eyebrow style is retired to nothing.
@@ -282,6 +284,7 @@ Every button is a capped marker: tactile, loud, and obvious about what it does.
 - **Ghost / Secondary:** no rim colour; hover fills with the hover pass. Secondary rests on the secondary pass.
 - **Link:** pale pink text, no pill, underline on hover.
 - **Destructive:** error ink on a 15% error wash.
+- **Icon or dot, never both:** a button that leads with an icon drops its cap dot.
 - **Focus / Active:** a 2px light-magenta outline offset 2px; pressing nudges the cap down 1px. Transitions run 200ms on colour, border and transform.
 
 ### Chips
@@ -311,6 +314,12 @@ An overlay on test sheets that takes a marker stroke from the pointer: a chisel 
 
 ### Mounted Piece (signature)
 Real artwork mounted on a paper sheet with a 10px margin, the image cropped square or 4:5, and a sewn label under a dashed rule: title in semibold, "by" artist on the left, version count and month-year in mono on the right. The image eases up 3% on hover.
+
+### Art Wall (signature)
+Every grid of artwork (portfolio, community, studio, artist pages) hangs in level rows, newest first, left to right. Each piece keeps its own proportions, clamped between 0.6 and 2.2, and takes a matching share of its row. A short last row stays at row height. Row height is 9.5rem, 15rem from sm, 17rem from xl.
+
+### Artwork Page
+The piece sits on one paper sheet at the left and stays in view while title, actions and critique scroll in a rail at the right. Versions are small sheets under it; choosing one swaps the piece in place. Critique pins show only on the newest version.
 
 ### Swatch Ladder (signature)
 The brand's own test sheet for marketing page headers: three rows (P, M, V) of one to six passes, each cell coded in mono, with a scribble overlay and a mono caption under a 1.5px rule.

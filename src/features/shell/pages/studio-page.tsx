@@ -12,6 +12,7 @@ import { cn } from '@/lib/utils'
 import { useAuth } from '@/hooks/use-auth'
 import { useOwnProfile } from '@/features/profile/hooks/use-own-profile'
 import { listArtworks } from '@/features/artwork/api'
+import { ArtWall } from '@/features/artwork/components/art-wall'
 import { ArtworkCard } from '@/features/artwork/components/artwork-card'
 import { UploadDialog } from '@/features/artwork/components/upload-dialog'
 import { getGrowthData } from '@/features/growth/api'
@@ -251,12 +252,12 @@ export function StudioPage() {
                   Open portfolio
                 </Link>
               </div>
-              <div className="mt-5 columns-2 gap-4 lg:columns-4">
-                {recent.map((artwork) => (
-                  <div key={artwork.id} className="mb-4 break-inside-avoid">
-                    <ArtworkCard artwork={artwork} />
-                  </div>
-                ))}
+              <div className="mt-5">
+                <ArtWall>
+                  {recent.map((artwork) => (
+                    <ArtworkCard key={artwork.id} artwork={artwork} />
+                  ))}
+                </ArtWall>
               </div>
             </section>
           )}

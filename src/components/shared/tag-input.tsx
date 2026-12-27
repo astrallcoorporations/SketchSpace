@@ -45,7 +45,7 @@ export function TagInput({ value, onChange, placeholder, maxTags = 12 }: TagInpu
   }
 
   return (
-    <div className="flex flex-wrap items-center gap-1.5 rounded-lg border border-input px-2 py-1.5 focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/50">
+    <div className="flex flex-wrap items-center gap-1.5 rounded-md border-2 border-input bg-input/30 px-2 py-1.5 transition-colors focus-within:border-ring">
       {value.map((tag) => (
         <Badge key={tag} variant="secondary" className="gap-1 pr-1">
           {tag}
@@ -69,7 +69,7 @@ export function TagInput({ value, onChange, placeholder, maxTags = 12 }: TagInpu
           setDraft('')
         }}
         placeholder={value.length === 0 ? placeholder : undefined}
-        className="h-6 min-w-24 flex-1 border-none p-0 shadow-none focus-visible:ring-0"
+        className="h-6 min-w-24 flex-1 border-none bg-transparent p-0 shadow-none focus-visible:outline-none focus-visible:ring-0 dark:bg-transparent"
       />
     </div>
   )

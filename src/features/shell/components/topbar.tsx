@@ -101,7 +101,7 @@ export function Topbar() {
             <button
               type="button"
               aria-label="Account menu"
-              className="flex size-10 items-center justify-center rounded-full border-2 border-input bg-pass-v3 font-display text-lg uppercase outline-none transition-colors duration-200 hover:border-ink-violet-light"
+              className="flex size-10 items-center justify-center rounded-full border-2 border-input bg-pass-v3 text-sm font-semibold uppercase outline-none transition-colors duration-200 hover:border-ink-violet-light"
             >
               {user?.email?.[0]?.toUpperCase() ?? '?'}
             </button>

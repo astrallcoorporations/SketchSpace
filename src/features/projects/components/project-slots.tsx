@@ -23,8 +23,7 @@ export function ProjectSlots({ state, compact = false }: { state: ProjectQuotaSt
       <p className="text-sm text-muted-foreground">
         {freeLeft > 0 ? (
           <>
-            <span className="font-code text-foreground">{freeLeft}</span> of {quota.free_limit} free project
-            {freeLeft === 1 ? '' : 's'} left
+            <span className="font-code text-foreground">{freeLeft}</span> of {quota.free_limit} free projects left
             {!compact && <> · after that, {price} per project</>}
           </>
         ) : (

@@ -1,8 +1,10 @@
-import { NavLink } from 'react-router-dom'
+import { Link, NavLink } from 'react-router-dom'
 import { LogOut } from 'lucide-react'
 import { Wordmark } from '@/components/shared/wordmark'
 import { navGroups, accountItems, type NavItem } from '@/features/shell/nav-items'
 import { useAuth } from '@/hooks/use-auth'
+import { useOwnProfile } from '@/features/profile/hooks/use-own-profile'
+import { sanitizeImageUrl } from '@/lib/image-url'
 import { signOut } from '@/lib/auth'
 import { cn } from '@/lib/utils'
 
@@ -42,6 +44,9 @@ function NavRow({ label, href, icon: Icon, onNavigate }: NavItem & { onNavigate?
 
 export function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
   const { user } = useAuth()
+  const { profile } = useOwnProfile()
+  const avatar = sanitizeImageUrl(profile?.avatar_url)
+  const name = profile?.display_name || profile?.username
 
   return (
     <div className="flex h-full w-full min-w-0 flex-col">
@@ -71,10 +76,17 @@ export function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
       </nav>
 
       <div className="flex min-w-0 items-center gap-2 border-t-2 border-sidebar-border px-1 pt-4">
-        <div className="flex size-9 shrink-0 items-center justify-center rounded-full border-2 border-input bg-pass-v3 font-display text-base uppercase">
-          {user?.email?.[0] ?? '?'}
-        </div>
-        <p className="min-w-0 flex-1 truncate text-sm text-muted-foreground">{user?.email}</p>
+        <Link
+          to={profile ? `/u/${profile.username}` : '/settings'}
+          onClick={onNavigate}
+          title="Your public page"
+          className="flex min-w-0 flex-1 items-center gap-2.5 rounded-full py-0.5 pr-2 transition-colors duration-200 hover:bg-sidebar-accent"
+        >
+          <span className="flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-full border-2 border-input bg-pass-v3 text-sm font-semibold uppercase">
+            {avatar ? <img src={avatar} alt="" className="size-full object-cover" /> : (name ?? user?.email)?.[0]}
+          </span>
+          <span className="min-w-0 truncate text-sm font-medium">{name ?? 'Your page'}</span>
+        </Link>
         <button
           type="button"
           aria-label="Sign out"
