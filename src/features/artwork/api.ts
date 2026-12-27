@@ -46,8 +46,9 @@ export async function listArtworks({
   if (medium) query = query.eq('medium', medium)
   if (tag) query = query.contains('tags', [tag])
   if (collectionId) query = query.eq('artwork_collections.collection_id', collectionId)
-  if (search?.trim()) {
-    const term = search.trim()
+  // These characters are syntax inside a PostgREST or() filter.
+  const term = search?.replace(/[,(){}"\\%]/g, ' ').trim()
+  if (term) {
     query = query.or(`title.ilike.%${term}%,tags.cs.{${term}}`)
   }
 

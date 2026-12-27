@@ -19,6 +19,15 @@ export function buildActivityCounts(artworks: GrowthArtwork[], versions: GrowthV
   return counts
 }
 
+/** Uploads and revisions in each month of a year, January first. */
+export function countsByMonth(activityCounts: Map<string, number>, year: number): number[] {
+  const months = Array<number>(12).fill(0)
+  for (const [key, count] of activityCounts) {
+    if (key.startsWith(`${year}-`)) months[Number(key.slice(5, 7)) - 1] += count
+  }
+  return months
+}
+
 export function computeStreak(activityDates: Set<string>) {
   if (activityDates.size === 0) return { current: 0, longest: 0 }
 
@@ -79,12 +88,12 @@ export function buildHeatmapWeeks(activityCounts: Map<string, number>, weeksBack
 }
 
 export function heatmapIntensityClass(count: number, max: number): string {
-  if (count === 0) return 'bg-muted'
+  if (count === 0) return 'bg-pass-v2'
   const ratio = max === 0 ? 0 : count / max
-  if (ratio > 0.75) return 'bg-brand'
-  if (ratio > 0.5) return 'bg-brand/70'
-  if (ratio > 0.25) return 'bg-brand/45'
-  return 'bg-brand/25'
+  if (ratio > 0.75) return 'bg-ink-violet-light'
+  if (ratio > 0.5) return 'bg-ink-violet-light/75'
+  if (ratio > 0.25) return 'bg-ink-violet-light/55'
+  return 'bg-ink-violet-light/35'
 }
 
 export function computeMonthlyRecaps(artworks: GrowthArtwork[], versions: GrowthVersion[]): MonthlyRecap[] {

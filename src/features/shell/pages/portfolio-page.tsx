@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { CheckSquare, Search, UploadCloud, X } from 'lucide-react'
+import { CheckSquare, Search, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { LoadError } from '@/components/shared/load-error'
+import { PageHeader } from '@/components/shared/page-header'
 import { EmptyState } from '@/features/shell/components/empty-state'
 import { useAuth } from '@/hooks/use-auth'
 import { useInfiniteArtworks } from '@/features/artwork/hooks/use-infinite-artworks'
@@ -32,7 +34,7 @@ export function PortfolioPage() {
   const [mediums, setMediums] = useState<string[]>([])
   const [collections, setCollections] = useState<Collection[]>([])
 
-  const { items, hasMore, loading, loadMore, refresh } = useInfiniteArtworks({
+  const { items, hasMore, loading, failed, loadMore, refresh } = useInfiniteArtworks({
     ownerId: user?.id,
     search: search || undefined,
     visibility: filters.visibility === 'all' ? undefined : filters.visibility,
@@ -40,10 +42,10 @@ export function PortfolioPage() {
     collectionId: filters.collectionId === 'all' ? undefined : filters.collectionId,
   })
 
-  const sentinelRef = useIntersectionObserver(loadMore, hasMore && !loading)
+  const sentinelRef = useIntersectionObserver(loadMore, hasMore && !loading && !failed)
   const hasActiveFilters =
     !!search || filters.visibility !== 'all' || filters.medium !== 'all' || filters.collectionId !== 'all'
-  const isEmpty = !loading && items.length === 0 && !hasActiveFilters
+  const isEmpty = !loading && !failed && items.length === 0 && !hasActiveFilters
 
   const refreshCollections = useCallback(() => {
     if (!user) return Promise.resolve()
@@ -52,8 +54,9 @@ export function PortfolioPage() {
 
   useEffect(() => {
     if (!user) return
-    void getOwnerFacets(user.id).then(({ mediums: m }) => setMediums(m))
-    void refreshCollections()
+    // Filters only: the page works without them if either request fails.
+    getOwnerFacets(user.id).then(({ mediums: m }) => setMediums(m)).catch(() => undefined)
+    refreshCollections().catch(() => undefined)
   }, [user, refreshCollections])
 
   function handleSearchChange(value: string) {
@@ -72,16 +75,19 @@ export function PortfolioPage() {
 
   return (
     <div className="mx-auto w-full max-w-6xl px-6 py-10">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <h1 className="font-display text-2xl font-medium">Portfolio</h1>
-        <div className="flex items-center gap-2">
-          <div className="relative">
+      <PageHeader
+        title="Portfolio"
+        actions={
+          <>
+          <div className="relative min-w-0 flex-1 basis-full sm:basis-auto">
             <Search className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
             <Input
               value={search}
               onChange={(e) => handleSearchChange(e.target.value)}
-              placeholder="Search your artwork…"
-              className="w-56 pl-9"
+              type="search"
+              aria-label="Search your artwork"
+              placeholder="Search your artwork"
+              className="rounded-full pl-9 sm:w-56"
             />
           </div>
           <Button
@@ -92,12 +98,12 @@ export function PortfolioPage() {
           >
             {selecting ? <X className="size-4" /> : <CheckSquare className="size-4" />}
           </Button>
-          <Button variant="brand" className="gap-1.5" onClick={() => setUploadOpen(true)}>
-            <UploadCloud className="size-4" />
-            Upload
+          <Button variant="brand" onClick={() => setUploadOpen(true)}>
+            Upload artwork
           </Button>
-        </div>
-      </div>
+          </>
+        }
+      />
 
       {!isEmpty && (
         <div className="mt-4">
@@ -106,11 +112,12 @@ export function PortfolioPage() {
       )}
 
       <div className="mt-8">
-        {isEmpty ? (
+        {failed && items.length === 0 ? (
+          <LoadError what="your portfolio" onRetry={() => void refresh()} />
+        ) : isEmpty ? (
           <EmptyState
-            icon={<UploadCloud className="size-6" />}
             title="Publish your first artwork"
-            description="Your portfolio assembles itself from your best, most recent work — no template to fill in. Nothing published yet."
+            description="Your portfolio builds itself from what you upload. There is no template to fill in."
             action={
               <Button variant="brand" onClick={() => setUploadOpen(true)}>
                 Upload artwork

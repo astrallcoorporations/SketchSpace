@@ -4,6 +4,7 @@ import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import { Plus } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
+import { StatusMark } from './status-mark'
 import { SortableTaskCard } from './task-card'
 import { TASK_STATUS_LABEL, type MemberProfile, type Task, type TaskStatus } from '@/features/projects/types'
 
@@ -16,11 +17,12 @@ type Props = {
   members: ReadonlyMap<string, MemberProfile>
   pending: ReadonlySet<string>
   activeId: string | null
+  fileCount: (taskId: string) => number
   onOpen: (task: Task) => void
   onAdd: (status: TaskStatus) => void
 }
 
-export const BoardColumn = memo(function BoardColumn({ status, tasks, members, pending, activeId, onOpen, onAdd }: Props) {
+export const BoardColumn = memo(function BoardColumn({ status, tasks, members, pending, activeId, fileCount, onOpen, onAdd }: Props) {
   const { setNodeRef, isOver } = useDroppable({ id: `col:${status}` })
   const [limit, setLimit] = useState(PAGE)
 
@@ -40,12 +42,13 @@ export const BoardColumn = memo(function BoardColumn({ status, tasks, members, p
     <section
       aria-label={`${TASK_STATUS_LABEL[status]}, ${tasks.length} task${tasks.length === 1 ? '' : 's'}`}
       className={cn(
-        'flex min-h-[18rem] min-w-[17rem] flex-col rounded-md border-2 bg-pass-v4 transition-colors duration-150',
+        'flex min-h-[18rem] min-w-0 flex-col rounded-md border-2 bg-pass-v4 transition-colors duration-150',
         isOver ? 'border-ink-violet-light' : 'border-border',
       )}
     >
       <header className="flex items-center justify-between gap-2 px-3 pt-3">
         <h2 className="flex items-center gap-2 text-sm font-semibold">
+          <StatusMark status={status} />
           {TASK_STATUS_LABEL[status]}
           <span className="font-code text-xs font-normal text-muted-foreground">{tasks.length}</span>
         </h2>
@@ -68,6 +71,7 @@ export const BoardColumn = memo(function BoardColumn({ status, tasks, members, p
                 key={task.id}
                 task={task}
                 assignee={task.assignee_id ? members.get(task.assignee_id) : undefined}
+                files={fileCount(task.id)}
                 pending={pending.has(task.id)}
                 onOpen={onOpen}
               />
@@ -87,7 +91,7 @@ export const BoardColumn = memo(function BoardColumn({ status, tasks, members, p
             onClick={() => onAdd(status)}
             className="flex flex-1 items-center justify-center rounded-md border-2 border-dashed border-border px-3 py-6 text-center text-sm text-muted-foreground transition-colors hover:border-ink-violet-light hover:text-foreground"
           >
-            Nothing here yet. Add a task or drop one in.
+            Drop a task here, or add one.
           </button>
         )}
       </div>

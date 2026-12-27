@@ -1,37 +1,26 @@
-import { motion } from 'framer-motion'
-import { Check, Lock } from 'lucide-react'
-import { StaggerGroup, staggerItem } from '@/components/motion/reveal'
-import { cn } from '@/lib/utils'
+import { MarkerSwatch } from '@/components/swatch/marker-swatch'
 import type { Milestone } from '@/features/growth/types'
 
+/** Reached milestones are filled swatches; the rest are cells still waiting for colour. */
 export function MilestoneBadges({ milestones }: { milestones: Milestone[] }) {
   return (
-    <StaggerGroup className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-      {milestones.map((milestone) => (
-        <motion.div
-          key={milestone.id}
-          variants={staggerItem}
-          className={cn(
-            'flex flex-col items-start gap-2 rounded-md border p-4 transition-colors',
-            milestone.achieved
-              ? 'border-brand/30 bg-brand-muted'
-              : 'border-border bg-muted/30 opacity-60',
-          )}
-        >
-          <div
-            className={cn(
-              'flex size-8 items-center justify-center rounded-full',
-              milestone.achieved ? 'bg-brand text-brand-foreground' : 'bg-muted text-muted-foreground',
-            )}
+    <ul className="grid gap-x-8 gap-y-5 sm:grid-cols-2 lg:grid-cols-3">
+      {milestones.map((m, i) => (
+        <li key={m.id} className="flex items-start gap-3.5">
+          <span
+            className={`block size-11 shrink-0 overflow-hidden rounded-[2px] ${m.achieved ? 'bg-paper p-0.5' : 'border-2 border-dashed border-input'}`}
           >
-            {milestone.achieved ? <Check className="size-4" /> : <Lock className="size-3.5" />}
+            {m.achieved && <MarkerSwatch ink="violet" passes={3} seed={i + 3} />}
+          </span>
+          <div className="min-w-0">
+            <p className={`text-sm font-medium ${m.achieved ? '' : 'text-muted-foreground'}`}>
+              {m.title}
+              <span className="sr-only">{m.achieved ? ' (reached)' : ' (not reached yet)'}</span>
+            </p>
+            <p className="mt-0.5 text-sm text-muted-foreground">{m.description}</p>
           </div>
-          <div>
-            <p className="text-sm font-medium">{milestone.title}</p>
-            <p className="mt-0.5 text-xs text-muted-foreground">{milestone.description}</p>
-          </div>
-        </motion.div>
+        </li>
       ))}
-    </StaggerGroup>
+    </ul>
   )
 }

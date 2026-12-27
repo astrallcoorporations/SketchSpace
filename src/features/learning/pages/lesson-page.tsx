@@ -3,10 +3,10 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { AnimatePresence, motion } from 'framer-motion'
 import { ArrowLeft, CheckCircle2, PartyPopper } from 'lucide-react'
 import { toast } from 'sonner'
+import { PageTitle } from '@/components/shared/page-header'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Skeleton } from '@/components/ui/skeleton'
-import { Reveal } from '@/components/motion/reveal'
 import { useAuth } from '@/hooks/use-auth'
 import { completeLesson, getLessonDetail, getLessonProgress } from '@/features/learning/api'
 
@@ -106,7 +106,7 @@ export function LessonPage() {
             key="celebration"
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
-            className="mt-10 flex flex-col items-center gap-4 rounded-md border border-brand/30 bg-brand-muted py-16 text-center"
+            className="mt-10 flex flex-col items-center gap-4 rounded-md border-2 border-border bg-pass-v3 py-16 text-center"
           >
             <motion.div
               initial={{ scale: 0 }}
@@ -116,8 +116,8 @@ export function LessonPage() {
             >
               <PartyPopper className="size-8" />
             </motion.div>
-            <h2 className="font-display text-2xl font-medium">Lesson complete!</h2>
-            <p className="text-brand-muted-foreground">+{lesson.xp_reward} XP earned</p>
+            <h2 className="font-display text-4xl leading-none uppercase">Lesson complete!</h2>
+            <p className="text-muted-foreground">+{lesson.xp_reward} XP earned</p>
             <div className="flex gap-3">
               <Button variant="outline" onClick={() => navigate(`/learning/${unit?.path.slug}`)}>
                 Back to path
@@ -129,16 +129,16 @@ export function LessonPage() {
           </motion.div>
         ) : (
           <motion.div key="lesson" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
-            <Reveal className="mt-6">
+            <div className="mt-6">
               <p className="text-sm text-muted-foreground">{unit?.title}</p>
-              <h1 className="mt-1 font-display text-2xl font-medium">{lesson.title}</h1>
+              <PageTitle className="mt-1">{lesson.title}</PageTitle>
               <div className="mt-3 flex items-center gap-2">
                 <Badge variant="secondary">
                   {difficultyLabel[lesson.difficulty as keyof typeof difficultyLabel]}
                 </Badge>
                 <Badge variant="outline">{lesson.xp_reward} XP</Badge>
                 {alreadyCompleted && (
-                  <Badge variant="secondary" className="gap-1 text-emerald-600 dark:text-emerald-400">
+                  <Badge variant="secondary" className="gap-1 text-ink-violet-light">
                     <CheckCircle2 className="size-3" /> Completed
                   </Badge>
                 )}
@@ -162,7 +162,7 @@ export function LessonPage() {
               >
                 {alreadyCompleted ? 'Redo this lesson' : completing ? 'Saving…' : 'Mark lesson complete'}
               </Button>
-            </Reveal>
+            </div>
           </motion.div>
         )}
       </AnimatePresence>

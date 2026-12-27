@@ -29,6 +29,7 @@ type Props = {
   columns: Columns
   members: ReadonlyMap<string, MemberProfile>
   pending: ReadonlySet<string>
+  fileCount: (taskId: string) => number
   onMove: (id: string, status: TaskStatus, index: number) => void
   onOpen: (task: Task) => void
   onAdd: (status: TaskStatus) => void
@@ -41,7 +42,7 @@ function statusOfId(id: string, tasks: Task[]): TaskStatus | null {
   return (tasks.find((t) => t.id === id)?.status as TaskStatus | undefined) ?? null
 }
 
-export function KanbanBoard({ tasks, columns, members, pending, onMove, onOpen, onAdd }: Props) {
+export function KanbanBoard({ tasks, columns, members, pending, fileCount, onMove, onOpen, onAdd }: Props) {
   const [activeId, setActiveId] = useState<string | null>(null)
   // While a card is dragged over another column it previews there; nothing is saved until drop.
   const [previewStatus, setPreviewStatus] = useState<TaskStatus | null>(null)
@@ -137,7 +138,7 @@ export function KanbanBoard({ tasks, columns, members, pending, onMove, onOpen, 
       onDragCancel={handleCancel}
       accessibility={{ announcements }}
     >
-      <div className="grid auto-cols-[17rem] grid-flow-col items-start gap-4 overflow-x-auto pb-4 sm:auto-cols-[minmax(17rem,1fr)]">
+      <div className="relative grid auto-cols-[17rem] grid-flow-col items-start gap-4 overflow-x-auto pb-4 sm:auto-cols-[minmax(14.5rem,1fr)]">
         {TASK_STATUSES.map((status) => (
           <BoardColumn
             key={status}
@@ -146,6 +147,7 @@ export function KanbanBoard({ tasks, columns, members, pending, onMove, onOpen, 
             members={members}
             pending={pending}
             activeId={activeId}
+            fileCount={fileCount}
             onOpen={onOpen}
             onAdd={onAdd}
           />
@@ -156,6 +158,7 @@ export function KanbanBoard({ tasks, columns, members, pending, onMove, onOpen, 
           <TaskCardView
             task={activeTask}
             assignee={activeTask.assignee_id ? members.get(activeTask.assignee_id) : undefined}
+            files={fileCount(activeTask.id)}
             overlay
           />
         ) : null}

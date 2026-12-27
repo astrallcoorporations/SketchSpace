@@ -2,9 +2,9 @@ import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Bell, CheckCheck, FolderKanban, Heart, MessageCircle, Trash2, UserPlus } from 'lucide-react'
 import { toast } from 'sonner'
+import { PageTitle } from '@/components/shared/page-header'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
-import { Reveal } from '@/components/motion/reveal'
 import { EmptyState } from '@/features/shell/components/empty-state'
 import { useAuth } from '@/hooks/use-auth'
 import {
@@ -101,7 +101,6 @@ export function NotificationsPage() {
   if (!loading && notifications.length === 0) {
     return (
       <EmptyState
-        icon={<Bell className="size-6" />}
         title="You're all caught up"
         description="Comments, likes, and new followers will show up here."
       />
@@ -110,10 +109,10 @@ export function NotificationsPage() {
 
   return (
     <div className="mx-auto w-full max-w-2xl px-6 py-10">
-      <Reveal>
+      <div>
         <div className="flex items-center justify-between gap-4">
           <div>
-            <h1 className="font-display text-2xl font-medium">Notifications</h1>
+            <PageTitle>Notifications</PageTitle>
             <p className="mt-1 text-sm text-muted-foreground">
               {unreadCount > 0 ? `${unreadCount} unread` : 'All caught up'}
             </p>
@@ -125,7 +124,7 @@ export function NotificationsPage() {
             </Button>
           )}
         </div>
-      </Reveal>
+      </div>
 
       {loading ? (
         <div className="mt-8 space-y-3">
@@ -153,13 +152,13 @@ export function NotificationsPage() {
             return (
               <li key={notification.id}>
                 <div
-                  className={`group flex items-center gap-3 rounded-xl border px-4 py-3 transition-colors ${
+                  className={`group flex items-center gap-3 rounded-md border-2 px-4 py-3 transition-colors ${
                     notification.read_at
-                      ? 'border-border bg-card'
-                      : 'border-brand/30 bg-brand-muted/40'
+                      ? 'border-border bg-pass-v4'
+                      : 'border-input bg-pass-v3'
                   }`}
                 >
-                  <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-brand-muted text-brand-muted-foreground">
+                  <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-pass-v2 text-ink-violet-light">
                     <Icon className="size-4" />
                   </div>
                   <Link

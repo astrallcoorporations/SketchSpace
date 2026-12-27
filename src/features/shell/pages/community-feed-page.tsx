@@ -1,109 +1,71 @@
-import { useCallback, useEffect, useState, useRef } from 'react'
-import { Users2 } from 'lucide-react'
-import { toast } from 'sonner'
-import { Skeleton } from '@/components/ui/skeleton'
-import { Reveal } from '@/components/motion/reveal'
-import { ArtworkCard } from '@/features/artwork/components/artwork-card'
-import { listArtworks } from '@/features/artwork/api'
-import type { ArtworkWithOwner } from '@/features/artwork/types'
+import { useState } from 'react'
+import { Link } from 'react-router-dom'
+import { Search } from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { LoadError } from '@/components/shared/load-error'
+import { PageHeader } from '@/components/shared/page-header'
+import { EmptyState } from '@/features/shell/components/empty-state'
+import { ArtworkCard, ArtworkCardSkeleton } from '@/features/artwork/components/artwork-card'
+import { useInfiniteArtworks } from '@/features/artwork/hooks/use-infinite-artworks'
+import { useIntersectionObserver } from '@/hooks/use-intersection-observer'
+
+const SKELETONS = ['h-72', 'h-52', 'h-64', 'h-80', 'h-56', 'h-72', 'h-60', 'h-52']
 
 export function CommunityFeedPage() {
-  const [artworks, setArtworks] = useState<ArtworkWithOwner[]>([])
-  const [hasMore, setHasMore] = useState(true)
-  const [loading, setLoading] = useState(true)
-  const [loadingMore, setLoadingMore] = useState(false)
-  const pageRef = useRef(0)
-  const sentinelRef = useRef<HTMLDivElement>(null)
-
-  const loadInitial = useCallback(async () => {
-    setLoading(true)
-    try {
-      const { items, hasMore: more } = await listArtworks({ visibility: 'public', page: 0 })
-      setArtworks(items)
-      setHasMore(more)
-      pageRef.current = 0
-    } catch {
-      toast.error('Failed to load feed.')
-    } finally {
-      setLoading(false)
-    }
-  }, [])
-
-  useEffect(() => {
-    void loadInitial()
-  }, [loadInitial])
-
-  useEffect(() => {
-    if (!hasMore || loading) return
-    const sentinel = sentinelRef.current
-    if (!sentinel) return
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (entries[0].isIntersecting && !loadingMore) {
-          setLoadingMore(true)
-          const nextPage = pageRef.current + 1
-          listArtworks({ visibility: 'public', page: nextPage })
-            .then(({ items, hasMore: more }) => {
-              setArtworks((prev) => [...prev, ...items])
-              setHasMore(more)
-              pageRef.current = nextPage
-            })
-            .catch(() => toast.error('Failed to load more.'))
-            .finally(() => setLoadingMore(false))
-        }
-      },
-      { rootMargin: '200px' },
-    )
-
-    observer.observe(sentinel)
-    return () => observer.disconnect()
-  }, [hasMore, loading, loadingMore])
+  const [search, setSearch] = useState('')
+  const { items, hasMore, loading, failed, loadMore, refresh } = useInfiniteArtworks({
+    visibility: 'public',
+    search: search || undefined,
+  })
+  const sentinelRef = useIntersectionObserver(loadMore, hasMore && !loading && !failed)
 
   return (
-    <div className="mx-auto w-full max-w-6xl px-6 py-10">
-      <Reveal>
-        <div>
-          <h1 className="font-display text-2xl font-medium">Community</h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Discover artwork from artists around the world.
-          </p>
-        </div>
-      </Reveal>
+    <div className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 sm:py-10">
+      <PageHeader
+        title="Community"
+        lead="Fresh work from every artist who shares publicly."
+        actions={
+          <div className="relative w-full sm:w-64">
+            <Search className="absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+            <Input
+              type="search"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              aria-label="Search titles and tags"
+              placeholder="Search titles and tags"
+              className="rounded-full pl-10"
+            />
+          </div>
+        }
+      />
 
-      {loading ? (
+      {items.length > 0 || loading ? (
         <div className="mt-8 columns-2 gap-4 sm:columns-3 lg:columns-4">
-          {Array.from({ length: 8 }).map((_, i) => (
-            <Skeleton key={i} className="mb-4 break-inside-avoid rounded-md" style={{ height: `${200 + (i % 3) * 80}px` }} />
-          ))}
-        </div>
-      ) : artworks.length === 0 ? (
-        <Reveal className="flex flex-col items-center gap-4 py-24 text-center">
-          <div className="flex size-14 items-center justify-center rounded-full bg-brand-muted text-brand-muted-foreground">
-            <Users2 className="size-6" />
-          </div>
-          <h2 className="font-display text-xl font-medium">No artwork yet</h2>
-          <p className="max-w-sm text-sm text-muted-foreground">
-            Be the first to share something with the community.
-          </p>
-        </Reveal>
-      ) : (
-        <>
-          <div className="mt-8 columns-2 gap-4 sm:columns-3 lg:columns-4">
-            {artworks.map((artwork) => (
-              <div key={artwork.id} className="mb-4 break-inside-avoid page-enter">
-                <ArtworkCard artwork={artwork} />
-              </div>
-            ))}
-          </div>
-          <div ref={sentinelRef} className="h-4" />
-          {loadingMore && (
-            <div className="flex justify-center py-8">
-              <div className="size-6 animate-spin rounded-full border-2 border-muted border-t-brand" />
+          {items.map((artwork) => (
+            <div key={artwork.id} className="mb-4 break-inside-avoid">
+              <ArtworkCard artwork={artwork} showArtist />
             </div>
-          )}
-        </>
+          ))}
+          {loading && SKELETONS.map((h, i) => <ArtworkCardSkeleton key={i} heightClass={h} />)}
+        </div>
+      ) : search && !failed ? (
+        <p className="py-20 text-center text-muted-foreground">Nothing matches “{search}”.</p>
+      ) : (
+        !failed && (
+          <EmptyState
+            title="The wall is bare"
+            description="Set a piece to public and it hangs here first."
+            action={
+              <Button asChild variant="brand">
+                <Link to="/portfolio">Open portfolio</Link>
+              </Button>
+            }
+          />
+        )
       )}
+      {failed && <LoadError what="the community wall" onRetry={() => void refresh()} />}
+      <div ref={sentinelRef} className="h-1" />
     </div>
   )
 }

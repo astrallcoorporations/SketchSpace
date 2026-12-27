@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
+import { PageTitle } from '@/components/shared/page-header'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Label } from '@/components/ui/label'
@@ -91,7 +92,7 @@ export function SettingsPage() {
 
   return (
     <div className="mx-auto w-full max-w-2xl px-6 py-10 page-enter">
-      <h1 className="font-display text-2xl font-medium">Settings</h1>
+      <PageTitle>Settings</PageTitle>
 
       <Card className="mt-6 transition-shadow duration-300">
         <CardHeader>

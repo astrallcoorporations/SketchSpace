@@ -1,4 +1,5 @@
 import { createClient } from '@supabase/supabase-js'
+import { resilientFetch } from '@/lib/resilient-fetch'
 import type { Database } from '@/types/database'
 
 const url = import.meta.env.VITE_SUPABASE_URL
@@ -70,4 +71,5 @@ const rememberAwareStorage = {
 // reach it, or the entire app (landing page included) white-screens on load.
 export const supabase = createClient<Database>(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
   auth: { storage: rememberAwareStorage, persistSession: true, autoRefreshToken: true },
+  global: { fetch: resilientFetch },
 })

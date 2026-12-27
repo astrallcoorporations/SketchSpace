@@ -1,7 +1,5 @@
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { motion } from 'framer-motion'
-import { Flame, TrendingUp, UploadCloud } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import {
   Select,
@@ -10,8 +8,10 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
-import { RouteLoader } from '@/components/layout/route-loader'
-import { Reveal, StaggerGroup, staggerItem } from '@/components/motion/reveal'
+import { Skeleton } from '@/components/ui/skeleton'
+import { LoadError } from '@/components/shared/load-error'
+import { PageHeader, SectionTitle } from '@/components/shared/page-header'
+import { YearChart } from '@/components/swatch/year-chart'
 import { EmptyState } from '@/features/shell/components/empty-state'
 import { useAuth } from '@/hooks/use-auth'
 import { getGrowthData } from '@/features/growth/api'
@@ -23,7 +23,7 @@ import {
   buildBeforeAfterCandidates,
   buildHeatmapWeeks,
   computeMilestones,
-  computeMonthlyRecaps,
+  countsByMonth,
   computeStreak,
   computeYearOptions,
   computeYearlyRecap,
@@ -31,32 +31,23 @@ import {
 import { sanitizeImageUrl } from '@/lib/image-url'
 import type { GrowthData } from '@/features/growth/types'
 
-function StatTile({ label, value, icon }: { label: string; value: string | number; icon?: ReactNode }) {
-  return (
-    <motion.div variants={staggerItem} className="rounded-md border-2 border-border bg-pass-v4 p-5">
-      <div className="flex items-center gap-2 text-muted-foreground">
-        {icon}
-        <span className="text-sm">{label}</span>
-      </div>
-      <p className="mt-2 font-display text-3xl font-medium">{value}</p>
-    </motion.div>
-  )
-}
-
 export function GrowthPage() {
   const { user } = useAuth()
   const [data, setData] = useState<GrowthData | null>(null)
-  const [loading, setLoading] = useState(true)
+  const [failed, setFailed] = useState(false)
   const [year, setYear] = useState<number>(new Date().getFullYear())
   const [medium, setMedium] = useState<string>('all')
 
   const load = useCallback(async () => {
     if (!user) return
-    setLoading(true)
-    const result = await getGrowthData(user.id)
-    setData(result)
-    setYear(computeYearOptions(result.artworks)[0] ?? new Date().getFullYear())
-    setLoading(false)
+    setFailed(false)
+    try {
+      const result = await getGrowthData(user.id)
+      setData(result)
+      setYear(computeYearOptions(result.artworks)[0] ?? new Date().getFullYear())
+    } catch {
+      setFailed(true)
+    }
   }, [user])
 
   useEffect(() => {
@@ -84,10 +75,7 @@ export function GrowthPage() {
     () => (data ? computeYearlyRecap(data.artworks, data.versions, year) : null),
     [data, year],
   )
-  const monthlyRecaps = useMemo(
-    () => (data ? computeMonthlyRecaps(data.artworks, data.versions).filter((m) => m.key.startsWith(String(year))) : []),
-    [data, year],
-  )
+  const months = useMemo(() => countsByMonth(activityCounts, year), [activityCounts, year])
   const milestones = useMemo(
     () => (data ? computeMilestones(data.artworks, data.versions, streak.longest) : []),
     [data, streak.longest],
@@ -97,15 +85,28 @@ export function GrowthPage() {
     [data],
   )
 
-  if (loading || !data) return <RouteLoader />
+  if (!data) {
+    return (
+      <div className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 sm:py-10">
+        <PageHeader title="Growth" />
+        {failed ? (
+          <LoadError what="your growth timeline" onRetry={() => void load()} />
+        ) : (
+          <div aria-busy="true" aria-label="Loading growth" className="mt-8 space-y-8">
+            <Skeleton className="h-64 rounded-md" />
+            <Skeleton className="h-36 rounded-md" />
+          </div>
+        )}
+      </div>
+    )
+  }
 
   if (data.artworks.length === 0) {
     return (
       <div className="mx-auto flex min-h-[60vh] w-full max-w-6xl flex-col px-6 py-10">
         <EmptyState
-          icon={<TrendingUp className="size-6" />}
           title="Your growth timeline starts with one upload"
-          description="Every artwork you add becomes a point on your timeline — versions, monthly progress, streaks. Upload your first piece from the Studio to begin it."
+          description="Uploads and revisions fill in your year, month by month."
           action={
             <Button asChild variant="brand">
               <Link to="/portfolio">Upload artwork</Link>
@@ -116,20 +117,97 @@ export function GrowthPage() {
     )
   }
 
-  const maxMonthlyUploads = Math.max(1, ...monthlyRecaps.map((m) => m.uploads))
+  const revisions = data.versions.filter((v) => v.version_number > 1).length
 
   return (
     <div className="mx-auto w-full max-w-6xl px-6 py-10">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="font-display text-2xl font-medium">Growth Timeline</h1>
-          <p className="mt-1 text-muted-foreground">Your artistic journey, documented in real progress.</p>
+      <PageHeader
+        title="Growth"
+        lead={
+          <p>
+            {data.artworks.length} piece{data.artworks.length === 1 ? '' : 's'} and {revisions} revision
+            {revisions === 1 ? '' : 's'} so far.
+            {streak.current > 1 ? ` ${streak.current} days in a row right now.` : ''}
+            {streak.longest > 1 ? ` Longest run: ${streak.longest} days.` : ''}
+          </p>
+        }
+      />
+
+      <section aria-labelledby="year-heading" className="sheet mt-8 p-4 sm:p-6">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <h2 id="year-heading" className="font-display text-5xl leading-[0.86] uppercase sm:text-6xl">
+              {year} in passes
+            </h2>
+            {yearlyRecap && (
+              <p className="mt-2 text-sm text-paper-ink/80">
+                {yearlyRecap.busiestMonth
+                  ? `Most uploads in ${yearlyRecap.busiestMonth}.`
+                  : `No uploads in ${year} yet.`}
+                {yearlyRecap.topMediums.length > 0 && ` Mostly ${yearlyRecap.topMediums.join(', ')}.`}
+              </p>
+            )}
+          </div>
+          {yearOptions.length > 1 && (
+            <div role="group" aria-label="Year" className="flex flex-wrap gap-1.5">
+              {yearOptions.map((y) => (
+                <button
+                  key={y}
+                  type="button"
+                  aria-pressed={y === year}
+                  onClick={() => setYear(y)}
+                  className={`rounded-full border-2 border-paper-ink px-3 py-1 font-code text-xs ${y === year ? 'bg-paper-ink text-paper' : ''}`}
+                >
+                  {y}
+                </button>
+              ))}
+            </div>
+          )}
         </div>
-        <div className="flex items-center gap-2">
-          {mediums.length > 0 && (
+        <YearChart year={year} counts={months} className="mt-5 grid grid-cols-3 gap-2 sm:grid-cols-6 lg:grid-cols-12" />
+      </section>
+
+      <section className="mt-16">
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <SectionTitle>Every day</SectionTitle>
+          <div className="flex items-center gap-1.5 text-xs text-muted-foreground" aria-hidden="true">
+            <span>Less</span>
+            {['bg-pass-v2', 'bg-ink-violet-light/35', 'bg-ink-violet-light/55', 'bg-ink-violet-light/75', 'bg-ink-violet-light'].map((c) => (
+              <span key={c} className={`size-[10px] rounded-[2px] ${c}`} />
+            ))}
+            <span>More</span>
+          </div>
+        </div>
+        <div className="mt-4 rounded-md border-2 border-border bg-pass-v4 p-4 sm:p-5">
+          <ContributionHeatmap weeks={heatmapWeeks} />
+        </div>
+      </section>
+
+      {beforeAfter.length > 0 && (
+        <div className="mt-16">
+          <SectionTitle>Before and after</SectionTitle>
+          <div className="mt-4 grid grid-cols-1 gap-5 sm:grid-cols-2">
+            {beforeAfter.map((candidate) => (
+              <BeforeAfterSlider key={candidate.artwork.id} candidate={candidate} />
+            ))}
+          </div>
+        </div>
+      )}
+
+      <div className="mt-16">
+        <SectionTitle>Milestones</SectionTitle>
+        <div className="mt-4">
+          <MilestoneBadges milestones={milestones} />
+        </div>
+      </div>
+
+      <div className="mt-16">
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <SectionTitle>Timeline</SectionTitle>
+          {mediums.length > 1 && (
             <Select value={medium} onValueChange={setMedium}>
-              <SelectTrigger size="sm" className="w-36">
-                <SelectValue placeholder="Medium" />
+              <SelectTrigger size="sm" aria-label="Filter timeline by medium" className="w-40">
+                <SelectValue />
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">All mediums</SelectItem>
@@ -141,136 +219,23 @@ export function GrowthPage() {
               </SelectContent>
             </Select>
           )}
-          {yearOptions.length > 0 && (
-            <Select value={String(year)} onValueChange={(v) => setYear(Number(v))}>
-              <SelectTrigger size="sm" className="w-24">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {yearOptions.map((y) => (
-                  <SelectItem key={y} value={String(y)}>
-                    {y}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          )}
         </div>
-      </div>
-
-      <StaggerGroup className="mt-8 grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <StatTile
-          label="Current streak"
-          value={`${streak.current}d`}
-          icon={<Flame className={streak.current > 0 ? 'size-4 text-amber-500' : 'size-4'} />}
-        />
-        <StatTile label="Longest streak" value={`${streak.longest}d`} icon={<Flame className="size-4" />} />
-        <StatTile label="Artworks" value={data.artworks.length} icon={<UploadCloud className="size-4" />} />
-        <StatTile
-          label="Revisions"
-          value={data.versions.filter((v) => v.version_number > 1).length}
-          icon={<TrendingUp className="size-4" />}
-        />
-      </StaggerGroup>
-
-      <Reveal className="mt-8 rounded-md border-2 border-border bg-pass-v4 p-5">
-        <div className="flex items-center justify-between">
-          <h2 className="text-sm font-medium text-muted-foreground">Activity</h2>
-          <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-            <span>Less</span>
-            <span className="size-[10px] rounded-[2px] bg-muted" />
-            <span className="size-[10px] rounded-[2px] bg-brand/25" />
-            <span className="size-[10px] rounded-[2px] bg-brand/45" />
-            <span className="size-[10px] rounded-[2px] bg-brand/70" />
-            <span className="size-[10px] rounded-[2px] bg-brand" />
-            <span>More</span>
-          </div>
-        </div>
-        <div className="mt-4">
-          <ContributionHeatmap weeks={heatmapWeeks} />
-        </div>
-      </Reveal>
-
-      {yearlyRecap && (
-        <Reveal className="mt-8 grid grid-cols-1 gap-4 lg:grid-cols-2">
-          <div className="rounded-md border border-brand/30 bg-brand-muted p-6">
-            <p className="text-xs font-medium tracking-wide text-brand uppercase">{year} recap</p>
-            <p className="mt-2 font-display text-xl font-medium">
-              {yearlyRecap.uploads} upload{yearlyRecap.uploads === 1 ? '' : 's'}, {yearlyRecap.revisions} revision
-              {yearlyRecap.revisions === 1 ? '' : 's'}
-            </p>
-            {yearlyRecap.busiestMonth && (
-              <p className="mt-1 text-sm text-brand-muted-foreground">
-                Busiest month: {yearlyRecap.busiestMonth}
-              </p>
-            )}
-            {yearlyRecap.topMediums.length > 0 && (
-              <p className="mt-1 text-sm text-brand-muted-foreground">
-                Favorite mediums: {yearlyRecap.topMediums.join(', ')}
-              </p>
-            )}
-          </div>
-
-          <div className="rounded-md border-2 border-border bg-pass-v4 p-6">
-            <p className="text-sm font-medium text-muted-foreground">Monthly uploads</p>
-            <div className="mt-3 space-y-2">
-              {monthlyRecaps.length === 0 ? (
-                <p className="text-sm text-muted-foreground">No activity in {year} yet.</p>
-              ) : (
-                monthlyRecaps.map((m) => (
-                  <div key={m.key} className="flex items-center gap-3">
-                    <span className="w-10 shrink-0 text-xs text-muted-foreground">{m.label.split(' ')[0].slice(0, 3)}</span>
-                    <div className="h-2 flex-1 overflow-hidden rounded-full bg-muted">
-                      <div
-                        className="h-full rounded-full bg-brand"
-                        style={{ width: `${(m.uploads / maxMonthlyUploads) * 100}%` }}
-                      />
-                    </div>
-                    <span className="w-6 shrink-0 text-right text-xs text-muted-foreground">{m.uploads}</span>
-                  </div>
-                ))
-              )}
-            </div>
-          </div>
-        </Reveal>
-      )}
-
-      {beforeAfter.length > 0 && (
-        <div className="mt-10">
-          <h2 className="text-sm font-medium text-muted-foreground">Before & after</h2>
-          <div className="mt-4 grid grid-cols-1 gap-5 sm:grid-cols-2">
-            {beforeAfter.map((candidate) => (
-              <BeforeAfterSlider key={candidate.artwork.id} candidate={candidate} />
-            ))}
-          </div>
-        </div>
-      )}
-
-      <div className="mt-10">
-        <h2 className="text-sm font-medium text-muted-foreground">Milestones</h2>
-        <div className="mt-4">
-          <MilestoneBadges milestones={milestones} />
-        </div>
-      </div>
-
-      <div className="mt-10">
-        <h2 className="text-sm font-medium text-muted-foreground">Timeline</h2>
-        <div className="mt-4 space-y-6">
+        <div className="mt-4 divide-y-2 divide-border overflow-hidden rounded-md border-2 border-border bg-pass-v4">
           {[...filteredArtworks]
             .sort((a, b) => b.created_at.localeCompare(a.created_at))
             .map((artwork) => (
               <Link
                 key={artwork.id}
                 to={`/artwork/${artwork.id}`}
-                className="group flex items-center gap-4 rounded-md border-2 border-border bg-pass-v4 p-3 transition-colors hover:border-brand/40"
+                className="group flex items-center gap-4 p-3 transition-colors hover:bg-pass-v3"
               >
-                <div className="size-16 shrink-0 overflow-hidden rounded-lg bg-muted">
+                <div className="size-16 shrink-0 overflow-hidden rounded-[2px] border-4 border-paper bg-paper-rule">
                   {sanitizeImageUrl(artwork.cover_image_url) && (
                     <img src={sanitizeImageUrl(artwork.cover_image_url)!} alt={artwork.title} crossOrigin="anonymous" className="size-full object-cover" />
                   )}
                 </div>
                 <div className="min-w-0 flex-1">
-                  <p className="truncate font-medium group-hover:text-brand">{artwork.title}</p>
+                  <p className="truncate font-medium underline-offset-4 group-hover:underline">{artwork.title}</p>
                   <p className="text-xs text-muted-foreground">
                     {new Date(artwork.created_at).toLocaleDateString('en-US', {
                       month: 'short',

@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { ArrowLeft } from 'lucide-react'
+import { PageTitle } from '@/components/shared/page-header'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
-import { Reveal } from '@/components/motion/reveal'
 import { useAuth } from '@/hooks/use-auth'
 import { getPathDetail } from '@/features/learning/api'
 import { PathIcon } from '@/features/learning/components/path-icon'
@@ -80,20 +80,20 @@ export function LearningPathPage() {
         <ArrowLeft className="size-4" /> Learning
       </Link>
 
-      <Reveal className="mt-6 flex items-center gap-4">
-        <div className="flex size-14 items-center justify-center rounded-md bg-brand-muted text-brand-muted-foreground">
+      <div className="mt-6 flex items-center gap-4">
+        <div className="flex size-14 items-center justify-center rounded-md bg-pass-v3 text-ink-violet-light">
           <PathIcon name={path.icon} className="size-6" strokeWidth={1.75} />
         </div>
         <div>
-          <h1 className="font-display text-2xl font-medium">{path.title}</h1>
+          <PageTitle>{path.title}</PageTitle>
           <p className="text-sm text-muted-foreground">{path.description}</p>
         </div>
-      </Reveal>
+      </div>
 
       <div className="mt-12 space-y-14">
         {units.map((unit) => (
           <div key={unit.id}>
-            <h2 className="mb-8 text-center text-sm font-medium tracking-wide text-muted-foreground uppercase">
+            <h2 className="mb-8 text-center font-display text-2xl leading-none uppercase">
               {unit.title}
             </h2>
             <div className="flex flex-col items-center gap-8">

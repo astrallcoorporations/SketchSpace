@@ -17,8 +17,8 @@ export function LessonNode({ lesson, offset }: { lesson: LessonWithStatus; offse
       whileTap={isLocked ? undefined : { scale: 0.96 }}
       className={cn(
         'relative flex size-16 shrink-0 items-center justify-center rounded-full border-4 transition-colors',
-        isCompleted && 'border-emerald-500/30 bg-emerald-500 text-white',
-        isCurrent && 'animate-pulse border-brand/30 bg-brand text-brand-foreground',
+        isCompleted && 'border-ink-violet-light bg-pass-v1 text-foreground',
+        isCurrent && 'border-ink-magenta-light bg-brand text-brand-foreground',
         isLocked && 'cursor-not-allowed border-border bg-muted text-muted-foreground',
       )}
     >
@@ -57,7 +57,7 @@ export function LessonNode({ lesson, offset }: { lesson: LessonWithStatus; offse
       )}
       <div className="max-w-28 text-center">
         <p className="text-xs font-medium">{lesson.title}</p>
-        <p className="text-[10px] text-muted-foreground">
+        <p className="text-xs text-muted-foreground">
           {difficultyLabel[lesson.difficulty as keyof typeof difficultyLabel]} · {lesson.xp_reward} XP
         </p>
       </div>

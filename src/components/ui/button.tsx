@@ -11,16 +11,16 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        default: "bg-primary text-primary-foreground hover:bg-[color-mix(in_oklch,var(--primary),var(--ink-violet)_14%)]",
+        default: "before:hidden bg-primary text-primary-foreground hover:bg-[color-mix(in_oklch,var(--primary),var(--ink-violet)_14%)]",
         outline:
           "border-input bg-transparent text-foreground before:mr-2 before:size-2.5 before:shrink-0 before:rounded-full before:bg-ink-violet-light hover:border-ink-violet-light hover:bg-accent aria-expanded:bg-accent",
         secondary:
-          "bg-secondary text-secondary-foreground hover:bg-accent aria-expanded:bg-accent",
+          "before:hidden bg-secondary text-secondary-foreground hover:bg-accent aria-expanded:bg-accent",
         ghost:
-          "hover:bg-accent hover:text-foreground aria-expanded:bg-accent aria-expanded:text-foreground",
+          "before:hidden hover:bg-accent hover:text-foreground aria-expanded:bg-accent aria-expanded:text-foreground",
         destructive:
-          "bg-destructive/15 text-destructive hover:bg-destructive/25",
-        link: "rounded-none border-0 px-0 text-ink-pink-light underline-offset-4 hover:underline",
+          "before:hidden bg-destructive/15 text-destructive hover:bg-destructive/25",
+        link: "before:hidden rounded-none border-0 px-0 text-ink-pink-light underline-offset-4 hover:underline",
         brand:
           "border-[color-mix(in_oklch,var(--ink-magenta),white_18%)] bg-brand text-brand-foreground before:mr-2 before:size-2.5 before:shrink-0 before:rounded-full before:bg-white hover:bg-[color-mix(in_oklch,var(--brand),black_14%)]",
       },

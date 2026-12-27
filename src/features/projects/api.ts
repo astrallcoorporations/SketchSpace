@@ -16,13 +16,14 @@ export async function listProjects(userId: string) {
 
   const { data, error } = await supabase
     .from('projects')
-    .select(`*, ${OWNER_SELECT}, project_members(*)`)
+    .select(`*, ${OWNER_SELECT}, project_members(*), tasks(status)`)
     .or(scope)
     .order('created_at', { ascending: false })
   if (error) throw error
   return data as unknown as (Project & {
     profiles: { id: string; username: string; display_name: string | null; avatar_url: string | null }
     project_members: { id: string; user_id: string; role: string; joined_at: string }[]
+    tasks: { status: string }[]
   })[]
 }
 

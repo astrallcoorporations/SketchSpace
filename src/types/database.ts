@@ -852,6 +852,60 @@ export type Database = {
           },
         ]
       }
+      task_attachments: {
+        Row: {
+          added_by: string
+          created_at: string
+          file_id: string
+          icon_url: string | null
+          id: string
+          mime_type: string | null
+          name: string
+          provider: string
+          task_id: string
+          url: string
+        }
+        Insert: {
+          added_by: string
+          created_at?: string
+          file_id: string
+          icon_url?: string | null
+          id?: string
+          mime_type?: string | null
+          name: string
+          provider?: string
+          task_id: string
+          url: string
+        }
+        Update: {
+          added_by?: string
+          created_at?: string
+          file_id?: string
+          icon_url?: string | null
+          id?: string
+          mime_type?: string | null
+          name?: string
+          provider?: string
+          task_id?: string
+          url?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "task_attachments_added_by_fkey"
+            columns: ["added_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "task_attachments_task_id_fkey"
+            columns: ["task_id"]
+            isOneToOne: false
+            referencedRelation: "tasks"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       tasks: {
         Row: {
           assignee_id: string | null

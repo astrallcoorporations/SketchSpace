@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { FileText, ExternalLink, Trash2, Copy, Check, Globe, Link2, RefreshCw, Search, UploadCloud, X } from 'lucide-react'
+import { FileText, ExternalLink, Trash2, Copy, Check, Globe, Link2, Search, UploadCloud, X } from 'lucide-react'
 import { toast } from 'sonner'
+import { PageTitle } from '@/components/shared/page-header'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { Reveal } from '@/components/motion/reveal'
 import { EmptyState } from '@/features/shell/components/empty-state'
 import { useAuth } from '@/hooks/use-auth'
 import {
@@ -237,10 +237,10 @@ export function SharedFilesPage() {
         </div>
       )}
 
-      <Reveal>
+      <div>
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <h1 className="font-display text-2xl font-medium">Shared files</h1>
+            <PageTitle>Shared files</PageTitle>
             <p className="mt-1 text-sm text-muted-foreground">
               Reference sheets, brushes, PDFs. Send a link, or let everyone browse.
             </p>
@@ -249,7 +249,7 @@ export function SharedFilesPage() {
             {uploadOpen ? 'Close' : 'Upload files'}
           </Button>
         </div>
-      </Reveal>
+      </div>
 
       {showUploadPanel && (
         <div className="mt-6">
@@ -312,7 +312,6 @@ export function SharedFilesPage() {
       <div className="mt-4" aria-live="polite">
         {failed ? (
           <EmptyState
-            icon={<RefreshCw className="size-6" />}
             title="Files did not load"
             description="Check your connection and try again."
             action={
@@ -337,7 +336,6 @@ export function SharedFilesPage() {
         ) : visible.length === 0 ? (
           !mine && (
             <EmptyState
-              icon={<FileText className="size-6" />}
               title="Nothing shared yet"
               description="Files that artists choose to share with everyone show up here. Yours are link-only until you switch them."
               action={

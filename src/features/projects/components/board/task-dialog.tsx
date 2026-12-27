@@ -13,6 +13,9 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { TaskAttachments } from '@/features/projects/components/files/task-attachments'
+import type { TaskAttachment } from '@/features/projects/attachments-api'
+import type { DriveFile } from '@/features/projects/drive'
 import type { TaskDraft } from '@/features/projects/hooks/use-project-board'
 import {
   TASK_STATUSES,
@@ -21,6 +24,8 @@ import {
   type Task,
   type TaskStatus,
 } from '@/features/projects/types'
+
+import { StatusMark } from './status-mark'
 
 const NONE = 'none'
 
@@ -33,9 +38,12 @@ type Props = {
   onCreate: (draft: TaskDraft) => void
   onSave: (id: string, draft: TaskDraft) => void
   onDelete: (id: string) => void
+  attachments: TaskAttachment[]
+  onAttach: (taskId: string, files: DriveFile[]) => Promise<void>
+  onDetach: (attachment: TaskAttachment) => void
 }
 
-export function TaskDialog({ target, members, onClose, onCreate, onSave, onDelete }: Props) {
+export function TaskDialog({ target, members, onClose, onCreate, onSave, onDelete, attachments, onAttach, onDetach }: Props) {
   const [title, setTitle] = useState('')
   const [description, setDescription] = useState('')
   const [status, setStatus] = useState<TaskStatus>('todo')
@@ -77,12 +85,12 @@ export function TaskDialog({ target, members, onClose, onCreate, onSave, onDelet
 
   return (
     <Dialog open={target !== null} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className="max-h-[calc(100svh-2rem)] overflow-y-auto sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>{editing ? 'Edit task' : 'New task'}</DialogTitle>
           <DialogDescription>{editing ? 'Update the task, or move it to another column.' : 'Add a task to the board.'}</DialogDescription>
         </DialogHeader>
-        <form onSubmit={submit} className="space-y-4">
+        <form onSubmit={submit} className="min-w-0 space-y-4">
           <div className="space-y-2">
             <Label htmlFor="task-title">Title</Label>
             <Input
@@ -91,7 +99,7 @@ export function TaskDialog({ target, members, onClose, onCreate, onSave, onDelet
               maxLength={200}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="Block in the background"
-              autoFocus
+              autoFocus={!editing}
               required
             />
           </div>
@@ -103,12 +111,13 @@ export function TaskDialog({ target, members, onClose, onCreate, onSave, onDelet
             <div className="space-y-2">
               <Label>Status</Label>
               <Select value={status} onValueChange={(v) => setStatus(v as TaskStatus)}>
-                <SelectTrigger aria-label="Status">
+                <SelectTrigger aria-label="Status" className="w-full">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
                   {TASK_STATUSES.map((s) => (
                     <SelectItem key={s} value={s}>
+                      <StatusMark status={s} />
                       {TASK_STATUS_LABEL[s]}
                     </SelectItem>
                   ))}
@@ -118,7 +127,7 @@ export function TaskDialog({ target, members, onClose, onCreate, onSave, onDelet
             <div className="space-y-2">
               <Label>Assignee</Label>
               <Select value={assignee} onValueChange={setAssignee}>
-                <SelectTrigger aria-label="Assignee">
+                <SelectTrigger aria-label="Assignee" className="w-full">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -132,6 +141,14 @@ export function TaskDialog({ target, members, onClose, onCreate, onSave, onDelet
               </Select>
             </div>
           </div>
+          {target?.mode === 'edit' && (
+            <TaskAttachments
+              key={target.task.id}
+              attachments={attachments}
+              onAttach={(files) => onAttach(target.task.id, files)}
+              onDetach={onDetach}
+            />
+          )}
           <DialogFooter className="sm:justify-between">
             {target?.mode === 'edit' ? (
               <Button

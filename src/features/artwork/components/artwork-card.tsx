@@ -18,12 +18,16 @@ export function ArtworkCard({
   selectable = false,
   selected = false,
   onToggleSelect,
+  showArtist = false,
 }: {
   artwork: ArtworkWithOwner
   selectable?: boolean
   selected?: boolean
   onToggleSelect?: () => void
+  /** Name the artist under the title, where the wall holds more than one person's work. */
+  showArtist?: boolean
 }) {
+  const artist = showArtist ? artwork.profiles?.display_name || artwork.profiles?.username : null
   const VisibilityIcon = visibilityIcon[artwork.visibility as keyof typeof visibilityIcon]
   const src = sanitizeImageUrl(artwork.cover_image_url)
 
@@ -64,7 +68,9 @@ export function ArtworkCard({
       </div>
       <div className="mt-2 border-t-[1.5px] border-dashed border-paper-ink/40 px-0.5 pt-1.5">
         <p className="truncate text-sm font-semibold">{artwork.title}</p>
-        {artwork.medium && <p className="truncate text-xs text-paper-ink/75">{artwork.medium}</p>}
+        {(artist || artwork.medium) && (
+          <p className="truncate text-xs text-paper-ink/75">{[artist, artwork.medium].filter(Boolean).join(', ')}</p>
+        )}
       </div>
     </div>
   )

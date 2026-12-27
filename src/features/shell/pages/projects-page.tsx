@@ -1,9 +1,8 @@
 import { useCallback, useEffect, useState } from 'react'
-import { FolderKanban } from 'lucide-react'
-import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
-import { Reveal, StaggerGroup } from '@/components/motion/reveal'
+import { LoadError } from '@/components/shared/load-error'
+import { PageHeader } from '@/components/shared/page-header'
 import { EmptyState } from '@/features/shell/components/empty-state'
 import { useAuth } from '@/hooks/use-auth'
 import { listProjects } from '@/features/projects/api'
@@ -16,21 +15,24 @@ import type { Project } from '@/features/projects/types'
 type ProjectWithMembers = Project & {
   profiles: { id: string; username: string; display_name: string | null; avatar_url: string | null }
   project_members: { id: string; user_id: string; role: string; joined_at: string }[]
+  tasks: { status: string }[]
 }
 
 export function ProjectsPage() {
   const { user } = useAuth()
   const [projects, setProjects] = useState<ProjectWithMembers[] | null>(null)
+  const [failed, setFailed] = useState(false)
   const [createOpen, setCreateOpen] = useState(false)
   const quota = useProjectQuota()
 
   const load = useCallback(async () => {
     if (!user) return
+    setFailed(false)
     try {
       const data = await listProjects(user.id)
       setProjects(data)
     } catch {
-      toast.error('Failed to load projects.')
+      setFailed(true)
     }
   }, [user])
 
@@ -40,34 +42,35 @@ export function ProjectsPage() {
 
   return (
     <div className="mx-auto w-full max-w-6xl px-6 py-10">
-      <Reveal>
-        <div className="flex items-center justify-between">
-          <div>
-            <h1 className="font-display text-2xl font-medium">Projects</h1>
-            <p className="mt-1 text-sm text-muted-foreground">
-              Collaborate on creative projects with your team.
-            </p>
-            <div className="mt-3 min-h-5">
+      <PageHeader
+        title="Projects"
+        lead={
+          <>
+            <p>Plan the work, share the files, finish the piece.</p>
+            <div className="mt-2 min-h-5">
               <ProjectSlots state={quota} compact />
             </div>
-          </div>
+          </>
+        }
+        actions={
           <Button variant="brand" onClick={() => setCreateOpen(true)}>
             New project
           </Button>
-        </div>
-      </Reveal>
+        }
+      />
 
-      {projects === null ? (
+      {failed && !projects ? (
+        <LoadError what="your projects" onRetry={() => void load()} />
+      ) : projects === null ? (
         <div className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {Array.from({ length: 3 }).map((_, i) => (
-            <Skeleton key={i} className="h-36 rounded-md" />
+            <Skeleton key={i} className="h-56 rounded-md" />
           ))}
         </div>
       ) : projects.length === 0 ? (
         <EmptyState
-          icon={<FolderKanban className="size-6" />}
           title="Create your first project"
-          description="Recruit a team, plan the work, and ship something together."
+          description="Break a piece into tasks, attach your Drive references, and invite whoever is helping."
           action={
             <Button variant="brand" onClick={() => setCreateOpen(true)}>
               New project
@@ -75,11 +78,11 @@ export function ProjectsPage() {
           }
         />
       ) : (
-        <StaggerGroup className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {projects.map((project) => (
             <ProjectCard key={project.id} project={project} />
           ))}
-        </StaggerGroup>
+        </div>
       )}
 
       <CreateProjectDialog

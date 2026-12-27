@@ -14,20 +14,20 @@ export function ContributionHeatmap({ weeks }: { weeks: HeatmapWeek[] }) {
   return (
     <div className="overflow-x-auto">
       <div className="flex gap-[3px]" style={{ minWidth: weeks.length * 13 }}>
-        <div className="mr-1 flex flex-col gap-[3px]">
+        <div className="mr-1 flex shrink-0 flex-col gap-[3px]">
           {dayLabels.map((label, i) => (
-            <div key={i} className="h-[10px] text-[9px] leading-[10px] text-muted-foreground">
+            <div key={i} className="flex flex-1 items-center text-[10px] leading-none text-muted-foreground">
               {label}
             </div>
           ))}
         </div>
         {weeks.map((week, wi) => (
-          <div key={wi} className="flex flex-col gap-[3px]">
+          <div key={wi} className="flex min-w-[10px] flex-1 flex-col gap-[3px]">
             {week.map((day) => (
               <Tooltip key={day.date}>
                 <TooltipTrigger asChild>
                   <div
-                    className={`size-[10px] rounded-[2px] ${day.inRange ? heatmapIntensityClass(day.count, max) : 'bg-transparent'}`}
+                    className={`aspect-square w-full rounded-[2px] ${day.inRange ? heatmapIntensityClass(day.count, max) : 'bg-transparent'}`}
                   />
                 </TooltipTrigger>
                 {day.inRange && (

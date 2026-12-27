@@ -93,9 +93,11 @@
   --color-paper-ink: var(--paper-ink);
   --color-paper-rule: var(--paper-rule);
   --color-pass-v6: var(--pass-v6);
+  --color-pass-v5: var(--pass-v5);
   --color-pass-v4: var(--pass-v4);
   --color-pass-v3: var(--pass-v3);
   --color-pass-v2: var(--pass-v2);
+  --color-pass-v1: var(--pass-v1);
   --color-ink-pink: var(--ink-pink);
   --color-ink-pink-light: var(--ink-pink-light);
   --color-ink-magenta: var(--ink-magenta);

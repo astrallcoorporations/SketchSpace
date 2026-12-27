@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Flame, GraduationCap, Sparkles } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { StaggerGroup, staggerItem, Reveal } from '@/components/motion/reveal'
+import { StaggerGroup, staggerItem } from '@/components/motion/reveal'
 import { motion } from 'framer-motion'
 import { Skeleton } from '@/components/ui/skeleton'
+import { LoadError } from '@/components/shared/load-error'
+import { PageHeader } from '@/components/shared/page-header'
 import { EmptyState } from '@/features/shell/components/empty-state'
 import { useAuth } from '@/hooks/use-auth'
 import { listPathsWithProgress, getStreak, getContinueLearningTarget } from '@/features/learning/api'
@@ -19,10 +20,14 @@ export function LearningHomePage() {
     ReturnType<typeof getContinueLearningTarget>
   > | null>(null)
   const [loading, setLoading] = useState(true)
+  const [failed, setFailed] = useState(false)
+  const [attempt, setAttempt] = useState(0)
 
   useEffect(() => {
     if (!user) return
     let cancelled = false
+    setLoading(true)
+    setFailed(false)
     void Promise.all([
       listPathsWithProgress(user.id),
       getStreak(user.id),
@@ -33,11 +38,15 @@ export function LearningHomePage() {
       setStreak(s)
       setContinueTarget(c)
       setLoading(false)
+    }).catch(() => {
+      if (cancelled) return
+      setFailed(true)
+      setLoading(false)
     })
     return () => {
       cancelled = true
     }
-  }, [user])
+  }, [user, attempt])
 
   if (loading) {
     return (
@@ -58,45 +67,35 @@ export function LearningHomePage() {
 
   return (
     <div className="mx-auto w-full max-w-6xl px-6 py-10">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <h1 className="font-display text-2xl font-medium">Learning</h1>
-        <div className="flex items-center gap-4 text-sm">
-          <span className="flex items-center gap-1.5 text-muted-foreground">
-            <Flame className={streak && streak.current_streak > 0 ? 'size-4 text-amber-500' : 'size-4'} />
-            <span className="font-medium text-foreground">{streak?.current_streak ?? 0}</span> day streak
-          </span>
-        </div>
-      </div>
+      <PageHeader
+        title="Learning"
+        lead={
+          streak && streak.current_streak > 0
+            ? `${streak.current_streak}-day streak. One lesson keeps it going.`
+            : 'Short lessons, one skill at a time.'
+        }
+      />
 
       {continueTarget && (
-        <Reveal>
-          <motion.div
-            whileHover={{ y: -2 }}
-            className="mt-6 flex items-center justify-between gap-4 rounded-md border border-brand/30 bg-brand-muted p-6"
-          >
-            <div>
-              <p className="text-xs font-medium tracking-wide text-brand uppercase">
-                Continue learning
-              </p>
-              <p className="mt-1 font-display text-lg font-medium">{continueTarget.lesson.title}</p>
-              <p className="text-sm text-muted-foreground">
-                {continueTarget.path.title} · {continueTarget.unit.title}
-              </p>
-            </div>
-            <Button asChild variant="brand" className="shrink-0 gap-1.5">
-              <Link to={`/learning/lesson/${continueTarget.lesson.id}`}>
-                <Sparkles className="size-4" /> Continue
-              </Link>
-            </Button>
-          </motion.div>
-        </Reveal>
+        <section className="mt-8 flex flex-wrap items-end justify-between gap-5 rounded-md border-2 border-border bg-pass-v3 p-6 sm:p-8">
+          <div className="min-w-0">
+            <h2 className="font-display text-5xl leading-[0.88] uppercase sm:text-6xl">{continueTarget.lesson.title}</h2>
+            <p className="mt-2 text-muted-foreground">
+              Next up in {continueTarget.path.title}, {continueTarget.unit.title}
+            </p>
+          </div>
+          <Button asChild variant="brand" size="lg">
+            <Link to={`/learning/lesson/${continueTarget.lesson.id}`}>Continue lesson</Link>
+          </Button>
+        </section>
       )}
 
-      {paths.length === 0 ? (
+      {failed ? (
+        <LoadError what="your lessons" onRetry={() => setAttempt((n) => n + 1)} />
+      ) : paths.length === 0 ? (
         <EmptyState
-          icon={<GraduationCap className="size-6" />}
           title="Learning paths are on their way"
-          description="Structured, Duolingo-style paths for every medium are being seeded in. Check back shortly."
+          description="Lessons for each medium are being added. Check back soon."
         />
       ) : (
         <StaggerGroup className="mt-8 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">

@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
-import { ArrowLeft, FolderKanban, Plus, SearchX, UserPlus } from 'lucide-react'
+import { Link, useParams, useSearchParams } from 'react-router-dom'
+import { ArrowLeft, Columns3, List, Paperclip, UserPlus } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Avatar, AvatarFallback, AvatarImage, AvatarGroup } from '@/components/ui/avatar'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -11,13 +11,25 @@ import { MembersDialog } from '@/features/projects/components/board/members-dial
 import { BoardSkeleton } from '@/features/projects/components/board/board-skeleton'
 import { KanbanBoard } from '@/features/projects/components/board/kanban-board'
 import { TaskDialog, type TaskDialogTarget } from '@/features/projects/components/board/task-dialog'
+import { TaskList } from '@/features/projects/components/board/task-list'
+import { ProjectFiles } from '@/features/projects/components/files/project-files'
+import { useAttachments } from '@/features/projects/hooks/use-attachments'
+import { PageTitle } from '@/components/shared/page-header'
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useProjectBoard, type TaskDraft } from '@/features/projects/hooks/use-project-board'
 import type { Task, TaskStatus } from '@/features/projects/types'
+
+type View = 'board' | 'list' | 'files'
 
 export function ProjectBoardPage() {
   const { projectId = '' } = useParams()
   const board = useProjectBoard(projectId)
   const { user } = useAuth()
+  const [params, setParams] = useSearchParams()
+  const requested = params.get('view')
+  const view: View = requested === 'list' || requested === 'files' ? requested : 'board'
+  const files = useAttachments(projectId, user?.id)
+  const fileCount = useCallback((taskId: string) => files.byTask.get(taskId)?.length ?? 0, [files.byTask])
   const [dialog, setDialog] = useState<TaskDialogTarget | null>(null)
   const [peopleOpen, setPeopleOpen] = useState(false)
   const { add, patch, move, remove, addMember, removeMember } = board
@@ -60,7 +72,6 @@ export function ProjectBoardPage() {
     return (
       <div className="mx-auto flex w-full max-w-6xl flex-1 px-6 py-10">
         <EmptyState
-          icon={missing ? <SearchX className="size-6" /> : <FolderKanban className="size-6" />}
           title={missing ? 'Project not found' : 'Could not load this project'}
           description={
             missing
@@ -91,14 +102,14 @@ export function ProjectBoardPage() {
         Projects
       </Link>
 
-      <div className="mt-3 flex min-h-14 flex-wrap items-start justify-between gap-4">
+      <div className="mt-3 flex min-h-14 flex-wrap items-end justify-between gap-4">
         <div className="min-w-0">
           {ready ? (
             <>
-              <h1 className="truncate font-display text-2xl font-medium">{project.name}</h1>
-              <p className="mt-1 line-clamp-1 text-sm text-muted-foreground">
-                {project.description || 'No description yet.'}
-              </p>
+              <PageTitle>{project.name}</PageTitle>
+              {project.description && (
+                <p className="mt-2 line-clamp-2 max-w-2xl text-muted-foreground">{project.description}</p>
+              )}
             </>
           ) : (
             <>
@@ -130,20 +141,49 @@ export function ProjectBoardPage() {
             </button>
           )}
           <Button variant="brand" disabled={!ready} onClick={() => addTo('todo')}>
-            <Plus aria-hidden="true" />
             New task
           </Button>
         </div>
       </div>
 
-      <div className="mt-6">
+      <Tabs
+        value={view}
+        onValueChange={(v) => setParams(v === 'board' ? {} : { view: v }, { replace: true })}
+        className="mt-6"
+      >
+        <TabsList aria-label="Project view">
+          <TabsTrigger value="board">
+            <Columns3 aria-hidden="true" /> Board
+          </TabsTrigger>
+          <TabsTrigger value="list">
+            <List aria-hidden="true" /> List
+          </TabsTrigger>
+          <TabsTrigger value="files">
+            <Paperclip aria-hidden="true" /> Files
+            {files.items.length > 0 && <span className="font-code text-xs">{files.items.length}</span>}
+          </TabsTrigger>
+        </TabsList>
+      </Tabs>
+
+      <div className="mt-4">
         {!ready ? (
           <BoardSkeleton />
+        ) : view === 'files' ? (
+          <ProjectFiles attachments={files.items} tasks={board.tasks} members={membersById} onOpenTask={openTask} />
+        ) : view === 'list' ? (
+          <TaskList
+            tasks={board.tasks}
+            members={project.members}
+            pending={board.pending}
+            fileCount={fileCount}
+            onOpen={openTask}
+            onPatch={(id, changes) => void patch(id, changes)}
+            onAdd={create}
+          />
         ) : board.tasks.length === 0 ? (
           <div className="rounded-md border-2 border-dashed border-border px-6 py-14 text-center">
-            <FolderKanban className="mx-auto size-6 text-ink-violet-light" aria-hidden="true" />
-            <h2 className="mt-3 font-display text-xl font-medium">No tasks yet</h2>
-            <p className="mx-auto mt-1 max-w-sm text-sm text-muted-foreground">
+            <h2 className="font-display text-3xl leading-none uppercase">No tasks yet</h2>
+            <p className="mx-auto mt-3 max-w-sm text-sm text-muted-foreground">
               Break the project into tasks, assign them to members, and drag them across as work moves.
             </p>
             <Button variant="brand" className="mt-5" onClick={() => addTo('todo')}>
@@ -156,6 +196,7 @@ export function ProjectBoardPage() {
             columns={board.columns}
             members={membersById}
             pending={board.pending}
+            fileCount={fileCount}
             onMove={moveTask}
             onOpen={openTask}
             onAdd={addTo}
@@ -182,6 +223,9 @@ export function ProjectBoardPage() {
         onCreate={create}
         onSave={save}
         onDelete={del}
+        attachments={dialog?.mode === 'edit' ? (files.byTask.get(dialog.task.id) ?? []) : []}
+        onAttach={files.attach}
+        onDetach={files.detach}
       />
     </div>
   )

@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import { ArrowLeft, ChevronLeft, ChevronRight, Lock, EyeOff, Pencil, Trash2, Plus, X } from 'lucide-react'
 import { toast } from 'sonner'
+import { PageTitle } from '@/components/shared/page-header'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import {
@@ -15,7 +16,6 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
-import { Reveal } from '@/components/motion/reveal'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useAuth } from '@/hooks/use-auth'
 import {
@@ -157,7 +157,7 @@ export function ArtworkDetailPage() {
         <ArrowLeft className="size-4" /> Portfolio
       </Link>
 
-      <Reveal className="mt-6">
+      <div className="mt-6">
         <div className="relative overflow-hidden rounded-md border-2 border-border bg-muted">
           {sanitizeImageUrl(artwork.cover_image_url) && (
             <button
@@ -191,7 +191,7 @@ export function ArtworkDetailPage() {
         <div className="mt-6 flex flex-wrap items-start justify-between gap-4">
           <div>
             <div className="flex items-center gap-2">
-              <h1 className="font-display text-2xl font-medium">{artwork.title}</h1>
+              <PageTitle>{artwork.title}</PageTitle>
               {visibility && (
                 <Badge variant="secondary" className="gap-1">
                   <visibility.icon className="size-3" /> {visibility.label}
@@ -303,7 +303,7 @@ export function ArtworkDetailPage() {
           onPinModeChange={setPinMode}
           activeThread={activeThread}
         />
-      </Reveal>
+      </div>
 
       <EditArtworkDialog
         artwork={artwork}
