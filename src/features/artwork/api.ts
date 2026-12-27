@@ -139,6 +139,12 @@ export async function getArtwork(id: string) {
   return data as unknown as ArtworkWithOwner
 }
 
+export async function getArtworksByIds(ids: string[]) {
+  const { data, error } = await supabase.from('artworks').select(`*, ${OWNER_SELECT}`).in('id', ids)
+  if (error) throw error
+  return data as unknown as ArtworkWithOwner[]
+}
+
 export async function getArtworkVersions(artworkId: string) {
   const { data, error } = await supabase
     .from('artwork_versions')

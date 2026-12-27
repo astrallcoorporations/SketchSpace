@@ -852,6 +852,54 @@ export type Database = {
           },
         ]
       }
+      project_files: {
+        Row: {
+          added_by: string
+          created_at: string
+          file_id: string
+          id: string
+          mime_type: string | null
+          name: string
+          project_id: string
+          url: string
+        }
+        Insert: {
+          added_by?: string
+          created_at?: string
+          file_id: string
+          id?: string
+          mime_type?: string | null
+          name: string
+          project_id: string
+          url: string
+        }
+        Update: {
+          added_by?: string
+          created_at?: string
+          file_id?: string
+          id?: string
+          mime_type?: string | null
+          name?: string
+          project_id?: string
+          url?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "project_files_added_by_fkey"
+            columns: ["added_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "project_files_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       task_attachments: {
         Row: {
           added_by: string

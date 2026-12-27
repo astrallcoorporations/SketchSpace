@@ -25,6 +25,8 @@ const ProjectsPage = lazy(() => import('@/pages/projects-page'))
 const ProjectBoardPage = lazy(() => import('@/pages/project-board-page'))
 const CommunityFeedPage = lazy(() => import('@/pages/community-feed-page'))
 const SharedFilesPage = lazy(() => import('@/pages/shared-files-page'))
+const DrawPage = lazy(() => import('@/pages/draw-page'))
+const PdfMakerPage = lazy(() => import('@/pages/pdf-maker-page'))
 const QuestsPage = lazy(() => import('@/pages/quests-page'))
 const LearningHomePage = lazy(() => import('@/pages/learning-home-page'))
 const LearningPathPage = lazy(() => import('@/pages/learning-path-page'))
@@ -90,6 +92,8 @@ const router = createBrowserRouter([
   { path: '/projects', element: <AppPage><ProjectsPage /></AppPage> },
   { path: '/projects/:projectId', element: <AppPage><ProjectBoardPage /></AppPage> },
   { path: '/shared-files', element: <AppPage><SharedFilesPage /></AppPage> },
+  { path: '/draw', element: <AppPage><DrawPage /></AppPage> },
+  { path: '/pdf', element: <AppPage><PdfMakerPage /></AppPage> },
   { path: '/quests', element: <AppPage><QuestsPage /></AppPage> },
   { path: '/learning', element: <AppPage><LearningHomePage /></AppPage> },
   { path: '/learning/:pathSlug', element: <AppPage><LearningPathPage /></AppPage> },

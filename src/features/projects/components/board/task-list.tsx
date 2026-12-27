@@ -151,6 +151,7 @@ export function TaskList({ tasks, members, pending, fileCount, onOpen, onPatch, 
               return (
                 <tr
                   key={task.id}
+                  data-cursor={task.id}
                   className={cn('transition-colors hover:bg-pass-v3', pending.has(task.id) && 'opacity-60')}
                 >
                   <td className="px-3 py-2">

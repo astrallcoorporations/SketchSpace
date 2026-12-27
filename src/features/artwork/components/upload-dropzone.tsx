@@ -2,42 +2,35 @@ import { useId, useRef, useState, type DragEvent } from 'react'
 import { UploadCloud } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { toast } from 'sonner'
-
-const ACCEPTED_TYPES = ['image/png', 'image/jpeg', 'image/webp']
-const MAX_FILE_SIZE = 10 * 1024 * 1024 // 10 MB
-
-function formatSize(bytes: number) {
-  if (bytes < 1024) return `${bytes} B`
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
-}
+import { ART_ACCEPT, openArtFile } from '@/lib/art-files'
 
 export function UploadDropzone({ onFilesAdded }: { onFilesAdded: (files: File[]) => void }) {
+  const [opening, setOpening] = useState(false)
   const [isDragging, setIsDragging] = useState(false)
   const inputRef = useRef<HTMLInputElement>(null)
   const inputId = useId()
 
-  function acceptFiles(fileList: FileList | null) {
+  async function acceptFiles(fileList: FileList | null) {
     if (!fileList) return
-    const valid: File[] = []
-    for (const f of Array.from(fileList)) {
-      if (!ACCEPTED_TYPES.includes(f.type)) {
-        toast.error(`${f.name}: unsupported format. Use PNG, JPEG, or WebP.`)
-        continue
+    // Copied first: the browser empties this list as soon as the event ends.
+    const files = Array.from(fileList)
+    setOpening(true)
+    for (const f of files) {
+      try {
+        const { file, note } = await openArtFile(f)
+        if (note) toast.info(note, { duration: 10_000 })
+        onFilesAdded([file])
+      } catch (e) {
+        toast.error(`${f.name}: ${e instanceof Error ? e.message : 'could not be opened.'}`)
       }
-      if (f.size > MAX_FILE_SIZE) {
-        toast.error(`${f.name}: too large (${formatSize(f.size)}). Max is 10 MB.`)
-        continue
-      }
-      valid.push(f)
     }
-    if (valid.length) onFilesAdded(valid)
+    setOpening(false)
   }
 
   function handleDrop(event: DragEvent<HTMLLabelElement>) {
     event.preventDefault()
     setIsDragging(false)
-    acceptFiles(event.dataTransfer.files)
+    void acceptFiles(event.dataTransfer.files)
   }
 
   return (
@@ -56,18 +49,21 @@ export function UploadDropzone({ onFilesAdded }: { onFilesAdded: (files: File[])
     >
       <UploadCloud className={cn('size-8', isDragging ? 'text-brand' : 'text-muted-foreground')} />
       <div>
-        <span className="font-medium text-brand hover:underline">Choose files</span>
-        <span className="text-muted-foreground"> or drag and drop — PNG, JPEG, WebP, max 10 MB</span>
+        <span className="font-medium text-brand hover:underline">{opening ? 'Opening your art' : 'Choose files'}</span>
+        <span className="text-muted-foreground"> or drag and drop</span>
+        <span className="mt-1 block text-sm text-muted-foreground">
+          PNG, JPEG, WebP, Procreate, Photoshop or Krita
+        </span>
       </div>
       <input
         ref={inputRef}
         id={inputId}
         type="file"
-        accept={ACCEPTED_TYPES.join(',')}
+        accept={ART_ACCEPT}
         multiple
         className="sr-only"
         onChange={(e) => {
-          acceptFiles(e.target.files)
+          void acceptFiles(e.target.files)
           e.target.value = ''
         }}
       />

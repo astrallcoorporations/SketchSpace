@@ -133,9 +133,11 @@ export function useProjectBoard(projectId: string) {
           position: task.position,
         })
         setTasks((prev) => prev.map((t) => (t.id === saved.id ? saved : t)))
+        return true
       } catch (e) {
         setTasks((prev) => prev.filter((t) => t.id !== task.id))
         toast.error(e instanceof Error ? e.message : 'Could not add the task.')
+        return false
       } finally {
         markPending(task.id, false)
       }

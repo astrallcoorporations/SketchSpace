@@ -1,7 +1,8 @@
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import { toast } from 'sonner'
-import { FolderPlus, Trash2, X } from 'lucide-react'
+import { BookImage, FolderPlus, Trash2, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import {
   Select,
@@ -101,6 +102,12 @@ export function BulkActionBar({
             onClick={() => setCollectionOpen(true)}
           >
             <FolderPlus className="size-3.5" /> Add to collection
+          </Button>
+
+          <Button asChild variant="outline" size="sm">
+            <Link to={`/pdf?ids=${selectedIds.join(',')}`}>
+              <BookImage aria-hidden="true" /> Make PDF
+            </Link>
           </Button>
 
           <Button

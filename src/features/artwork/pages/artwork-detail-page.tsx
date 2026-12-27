@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
-import { ArrowLeft, ChevronLeft, ChevronRight, Lock, EyeOff, Pencil, Trash2, Plus, X } from 'lucide-react'
+import { ArrowLeft, ChevronLeft, ChevronRight, Lock, EyeOff, Brush, Pencil, Trash2, Plus, X } from 'lucide-react'
 import { toast } from 'sonner'
 import { PageTitle } from '@/components/shared/page-header'
 import { Button } from '@/components/ui/button'
@@ -31,6 +31,7 @@ import { CritiqueThreadList } from '@/features/critique/components/critique-thre
 import { useCritique } from '@/features/critique/use-critique'
 import type { Artwork, ArtworkWithOwner } from '@/features/artwork/types'
 import type { Tables } from '@/types/database'
+import { ART_ACCEPT, openArtFile } from '@/lib/art-files'
 import { sanitizeImageUrl } from '@/lib/image-url'
 
 const visibilityMeta = {
@@ -136,13 +137,15 @@ export function ArtworkDetailPage() {
     if (!user || !artwork) return
     setAddingVersion(true)
     try {
-      const upload = uploadArtworkImage(user.id, file, () => {})
+      const { file: picture, note } = await openArtFile(file)
+      if (note) toast.info(note, { duration: 10_000 })
+      const upload = uploadArtworkImage(user.id, picture, () => {})
       const { publicUrl } = await upload.done
       await addArtworkVersion(artwork.id, publicUrl)
       toast.success('New version added.')
       await load()
-    } catch {
-      toast.error('Could not add that version.')
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : 'Could not add that version.')
     } finally {
       setAddingVersion(false)
     }
@@ -210,6 +213,11 @@ export function ArtworkDetailPage() {
 
           {isOwner && (
             <div className="flex gap-2">
+              <Button asChild variant="outline" size="sm">
+                <Link to={`/draw?artwork=${artwork.id}`}>
+                  <Brush aria-hidden="true" /> Draw over
+                </Link>
+              </Button>
               <Button variant="outline" size="sm" className="gap-1.5" onClick={() => setEditOpen(true)}>
                 <Pencil className="size-3.5" /> Edit
               </Button>
@@ -248,7 +256,7 @@ export function ArtworkDetailPage() {
                 <input
                   ref={fileInputRef}
                   type="file"
-                  accept="image/png,image/jpeg,image/webp"
+                  accept={ART_ACCEPT}
                   className="sr-only"
                   onChange={(e) => {
                     const file = e.target.files?.[0]

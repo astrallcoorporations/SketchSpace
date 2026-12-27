@@ -23,6 +23,7 @@ type CardViewProps = {
 export const TaskCardView = memo(function TaskCardView({ task, assignee, files = 0, pending, overlay, dragging }: CardViewProps) {
   return (
     <div
+      data-cursor={overlay ? undefined : task.id}
       className={cn(
         'flex flex-col gap-3 rounded-md border-2 border-border bg-pass-v3 p-3 text-left transition-[border-color,opacity,background-color] duration-150',
         'hover:border-ink-violet-light',

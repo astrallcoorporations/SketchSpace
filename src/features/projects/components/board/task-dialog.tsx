@@ -41,9 +41,11 @@ type Props = {
   attachments: TaskAttachment[]
   onAttach: (taskId: string, files: DriveFile[]) => Promise<void>
   onDetach: (attachment: TaskAttachment) => void
+  onView: (attachment: TaskAttachment) => void
+  canRemove: (attachment: TaskAttachment) => boolean
 }
 
-export function TaskDialog({ target, members, onClose, onCreate, onSave, onDelete, attachments, onAttach, onDetach }: Props) {
+export function TaskDialog({ target, members, onClose, onCreate, onSave, onDelete, attachments, onAttach, onDetach, onView, canRemove }: Props) {
   const [title, setTitle] = useState('')
   const [description, setDescription] = useState('')
   const [status, setStatus] = useState<TaskStatus>('todo')
@@ -147,6 +149,8 @@ export function TaskDialog({ target, members, onClose, onCreate, onSave, onDelet
               attachments={attachments}
               onAttach={(files) => onAttach(target.task.id, files)}
               onDetach={onDetach}
+              onView={onView}
+              canRemove={canRemove}
             />
           )}
           <DialogFooter className="sm:justify-between">

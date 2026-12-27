@@ -2,7 +2,9 @@
 
 const API_KEY = import.meta.env.VITE_GOOGLE_API_KEY as string | undefined
 const CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID as string | undefined
-const SCOPE = 'https://www.googleapis.com/auth/drive.file'
+const PICK_SCOPE = 'https://www.googleapis.com/auth/drive.file'
+/** File names only, never contents. Asked for when someone opens a folder that is not link-shared. */
+const BROWSE_SCOPE = 'https://www.googleapis.com/auth/drive.metadata.readonly'
 
 export const isPickerConfigured = Boolean(API_KEY && CLIENT_ID)
 
@@ -71,6 +73,27 @@ export function parseDriveLink(raw: string): Omit<DriveFile, 'name'> | null {
     url: url.href,
     icon_url: null,
     mime_type: folder ? `${GOOGLE_MIME}folder` : (PATH_MIME[url.pathname.split('/')[1]] ?? null),
+  }
+}
+
+/** Google's own address for showing a file inside another page. */
+export function driveEmbedUrl({ url, file_id, mime_type }: Pick<DriveFile, 'url' | 'file_id' | 'mime_type'>) {
+  // Links from "Publish to web" are already made for embedding.
+  if (url.includes('/d/e/')) return url
+  const id = encodeURIComponent(file_id)
+  switch (driveKind(mime_type)) {
+    case 'doc':
+      return `https://docs.google.com/document/d/${id}/edit`
+    case 'sheet':
+      return `https://docs.google.com/spreadsheets/d/${id}/edit`
+    case 'slides':
+      return `https://docs.google.com/presentation/d/${id}/edit`
+    case 'form':
+      return `https://docs.google.com/forms/d/${id}/viewform?embedded=true`
+    case 'folder':
+      return `https://drive.google.com/embeddedfolderview?id=${id}#grid`
+    default:
+      return `https://drive.google.com/file/d/${id}/preview`
   }
 }
 
@@ -148,18 +171,27 @@ export async function preloadPicker() {
 }
 
 // Held in memory only: the token never reaches our database or browser storage.
-let token: { value: string; expires: number } | null = null
+const tokens = new Map<string, { value: string; expires: number }>()
 
-function requestToken(): Promise<string | null> {
-  if (token && token.expires > Date.now()) return Promise.resolve(token.value)
+function heldToken(scope: string) {
+  const held = tokens.get(scope)
+  return held && held.expires > Date.now() ? held.value : null
+}
+
+function requestToken(scope: string): Promise<string | null> {
+  const held = heldToken(scope)
+  if (held) return Promise.resolve(held)
   return new Promise((resolve, reject) => {
     googleWindow()
       .google.accounts.oauth2.initTokenClient({
         client_id: CLIENT_ID!,
-        scope: SCOPE,
+        scope,
         callback: (r) => {
           if (r.access_token) {
-            token = { value: r.access_token, expires: Date.now() + (Number(r.expires_in ?? 3600) - 60) * 1000 }
+            tokens.set(scope, {
+              value: r.access_token,
+              expires: Date.now() + (Number(r.expires_in ?? 3600) - 60) * 1000,
+            })
             resolve(r.access_token)
           } else if (r.error === 'access_denied') resolve(null)
           else reject(new Error('Google did not allow access to Drive.'))
@@ -171,10 +203,51 @@ function requestToken(): Promise<string | null> {
   })
 }
 
+/** Listing a folder needs Google's Drive API. Without a key, folders open in Google's own folder view. */
+export const canBrowseFolders = Boolean(API_KEY)
+export const canSignInToGoogle = Boolean(CLIENT_ID)
+
+export async function signInForFolders() {
+  await loadScript('https://accounts.google.com/gsi/client')
+  return (await requestToken(BROWSE_SCOPE)) !== null
+}
+
+type ListedFile = { id: string; name: string; mimeType: string; webViewLink?: string }
+
+/** Everything directly inside a Drive folder, folders first. */
+export async function listFolder(folderId: string): Promise<DriveFile[]> {
+  const files: DriveFile[] = []
+  let page: string | undefined
+  do {
+    const url = new URL('https://www.googleapis.com/drive/v3/files')
+    url.search = new URLSearchParams({
+      q: `'${folderId.replace(/[^\w-]/g, '')}' in parents and trashed = false`,
+      fields: 'nextPageToken, files(id, name, mimeType, webViewLink)',
+      orderBy: 'folder, name_natural',
+      pageSize: '200',
+      supportsAllDrives: 'true',
+      includeItemsFromAllDrives: 'true',
+      key: API_KEY!,
+      ...(page && { pageToken: page }),
+    }).toString()
+    const token = heldToken(BROWSE_SCOPE)
+    const response = await fetch(url, { headers: token ? { Authorization: `Bearer ${token}` } : {} }).catch(() => null)
+    if (!response) throw new Error('Could not reach Google Drive. Check your connection.')
+    if (!response.ok) throw new Error('Google would not open this folder. Share it as "Anyone with the link", or sign in.')
+    const body = (await response.json()) as { nextPageToken?: string; files?: ListedFile[] }
+    for (const f of body.files ?? []) {
+      const link = f.webViewLink && parseDriveLink(f.webViewLink) ? f.webViewLink : `https://drive.google.com/open?id=${f.id}`
+      files.push({ file_id: f.id, name: f.name, url: link, mime_type: f.mimeType, icon_url: null })
+    }
+    page = body.nextPageToken
+  } while (page && files.length < 1000)
+  return files
+}
+
 /** Opens Google's own picker. Resolves to what was chosen, or nothing if it was closed. */
 export async function pickFromDrive(): Promise<DriveFile[]> {
   await preloadPicker()
-  const accessToken = await requestToken()
+  const accessToken = await requestToken(PICK_SCOPE)
   if (!accessToken) return []
   const { picker } = googleWindow().google
   return new Promise((resolve) => {

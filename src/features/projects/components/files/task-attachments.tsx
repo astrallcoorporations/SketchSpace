@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { ExternalLink, HardDrive, Loader2, X } from 'lucide-react'
+import { HardDrive, Loader2, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -19,10 +19,12 @@ type Props = {
   attachments: TaskAttachment[]
   onAttach: (files: DriveFile[]) => Promise<void>
   onDetach: (attachment: TaskAttachment) => void
+  onView: (attachment: TaskAttachment) => void
+  canRemove: (attachment: TaskAttachment) => boolean
 }
 
 /** Files save the moment they are attached, separately from the task's own Save button. */
-export function TaskAttachments({ attachments, onAttach, onDetach }: Props) {
+export function TaskAttachments({ attachments, onAttach, onDetach, onView, canRemove }: Props) {
   const [link, setLink] = useState('')
   const [name, setName] = useState('')
   const [error, setError] = useState<string | null>(null)
@@ -96,29 +98,28 @@ export function TaskAttachments({ attachments, onAttach, onDetach }: Props) {
         <ul className="divide-y-2 divide-border overflow-hidden rounded-md border-2 border-border">
           {attachments.map((a) => (
             <li key={a.id} className="flex items-center gap-1 bg-pass-v3 pr-1.5">
-              <a
-                href={a.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="group flex min-w-0 flex-1 items-center gap-3 p-2 -outline-offset-2"
+              <button
+                type="button"
+                onClick={() => onView(a)}
+                className="group text-left flex min-w-0 flex-1 items-center gap-3 p-2 -outline-offset-2"
               >
                 <DriveIcon mime={a.mime_type} />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-sm font-medium group-hover:underline">{a.name}</span>
                   <span className="block text-xs text-muted-foreground">{DRIVE_KIND_LABEL[driveKind(a.mime_type)]}</span>
                 </span>
-                <ExternalLink className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
-                <span className="sr-only">Opens in a new tab</span>
-              </a>
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon-sm"
-                aria-label={`Remove ${a.name} from this task`}
-                onClick={() => onDetach(a)}
-              >
-                <X />
-              </Button>
+              </button>
+              {canRemove(a) && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon-sm"
+                  aria-label={`Remove ${a.name} from this task`}
+                  onClick={() => onDetach(a)}
+                >
+                  <X />
+                </Button>
+              )}
             </li>
           ))}
         </ul>

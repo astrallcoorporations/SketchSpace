@@ -1,76 +1,222 @@
-import { ExternalLink } from 'lucide-react'
+import { useState } from 'react'
+import { HardDrive, Loader2, PanelLeft, X } from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
 import type { TaskAttachment } from '@/features/projects/attachments-api'
-import { DRIVE_KIND_LABEL, driveKind } from '@/features/projects/drive'
-import type { MemberProfile, Task } from '@/features/projects/types'
-import { DriveIcon } from './drive-icon'
+import {
+  DRIVE_KIND_LABEL,
+  driveKind,
+  isPickerConfigured,
+  parseDriveLink,
+  pickFromDrive,
+  type DriveFile,
+} from '@/features/projects/drive'
+import type { ProjectFile } from '@/features/projects/project-files-api'
+import type { Task } from '@/features/projects/types'
+import { cn } from '@/lib/utils'
+import { DriveFrame } from './drive-frame'
+import { TreeRow, type TreeProps } from './folder-tree'
 
-const shortDate = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric' })
-
-/** Every Drive file in the project, each beside the task it belongs to. */
-export function ProjectFiles({
-  attachments,
-  tasks,
-  members,
-  onOpenTask,
-}: {
+type Props = Pick<TreeProps, 'peers' | 'members'> & {
+  files: ProjectFile[]
   attachments: TaskAttachment[]
   tasks: Task[]
-  members: ReadonlyMap<string, MemberProfile>
-  onOpenTask: (task: Task) => void
-}) {
-  if (attachments.length === 0) {
-    return (
-      <div className="rounded-md border-2 border-dashed border-border px-6 py-14 text-center">
-        <h2 className="font-display text-3xl leading-none uppercase">No files yet</h2>
-        <p className="mx-auto mt-3 max-w-sm text-sm text-muted-foreground">
-          Open any task and paste a Google Drive link. Docs, sheets, reference folders: they all collect here.
-        </p>
-      </div>
-    )
+  open: DriveFile | null
+  onOpen: (file: DriveFile | null) => void
+  onAdd: (files: DriveFile[]) => Promise<void>
+  onRemove: (file: ProjectFile) => void
+  canRemove: (file: ProjectFile) => boolean
+  onUseSheet: (url: string) => void
+}
+
+function AddFromDrive({ onAdd }: { onAdd: Props['onAdd'] }) {
+  const [link, setLink] = useState('')
+  const [name, setName] = useState('')
+  const [error, setError] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
+  const parsed = link.trim() ? parseDriveLink(link) : null
+
+  async function run(job: () => Promise<void>) {
+    setBusy(true)
+    setError(null)
+    try {
+      await job()
+      setLink('')
+      setName('')
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Could not add that. Try again.')
+    } finally {
+      setBusy(false)
+    }
   }
 
+  return (
+    <form
+      className="space-y-2 border-b-2 border-border p-3"
+      onSubmit={(e) => {
+        e.preventDefault()
+        if (!parsed) return setError('That is not a Google Drive link. In Drive, use Share, then Copy link.')
+        void run(() => onAdd([{ ...parsed, name: name.trim() || DRIVE_KIND_LABEL[driveKind(parsed.mime_type)] }]))
+      }}
+    >
+      <Label htmlFor="project-drive-link">Add a Drive folder or file</Label>
+      <Input
+        id="project-drive-link"
+        type="url"
+        value={link}
+        placeholder="Paste its link"
+        aria-invalid={error !== null}
+        aria-describedby={error ? 'project-drive-error' : undefined}
+        onChange={(e) => {
+          setLink(e.target.value)
+          setError(null)
+        }}
+      />
+      {parsed && (
+        <Input
+          value={name}
+          maxLength={300}
+          aria-label="Name"
+          placeholder={`Name this ${DRIVE_KIND_LABEL[driveKind(parsed.mime_type)]}`}
+          onChange={(e) => setName(e.target.value)}
+        />
+      )}
+      {error && (
+        <p id="project-drive-error" role="alert" className="text-sm text-destructive">
+          {error}
+        </p>
+      )}
+      <div className="flex flex-wrap gap-2">
+        <Button type="submit" variant="secondary" size="sm" disabled={busy || !link.trim()}>
+          {busy && <Loader2 className="animate-spin" aria-hidden="true" />} Add
+        </Button>
+        {isPickerConfigured && (
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={busy}
+            onClick={() =>
+              void run(async () => {
+                const picked = await pickFromDrive()
+                if (picked.length > 0) await onAdd(picked)
+              })
+            }
+          >
+            <HardDrive aria-hidden="true" /> Browse Drive
+          </Button>
+        )}
+      </div>
+    </form>
+  )
+}
+
+/** The project's Google files on the left, the open one beside them. */
+export function ProjectFiles({ files, attachments, tasks, open, onOpen, onAdd, onRemove, canRemove, onUseSheet, peers, members }: Props) {
+  const [wide, setWide] = useState(false)
   const taskById = new Map(tasks.map((t) => [t.id, t]))
+  const own = new Set(files.map((f) => f.file_id))
+  const fromTasks = attachments.filter((a, i) => !own.has(a.file_id) && attachments.findIndex((b) => b.file_id === a.file_id) === i)
+  const tree = { openId: open?.file_id ?? null, onOpen, peers, members }
+  const asDriveFile = ({ file_id, name, url, mime_type }: ProjectFile | TaskAttachment): DriveFile => ({
+    file_id,
+    name,
+    url,
+    mime_type,
+    icon_url: null,
+  })
 
   return (
-    <ul className="divide-y-2 divide-border rounded-md border-2 border-border bg-pass-v4">
-      {attachments.map((a) => {
-        const task = taskById.get(a.task_id)
-        const by = members.get(a.added_by)
-        return (
-          <li key={a.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 px-3 py-2.5 sm:flex-nowrap">
-            <a
-              href={a.url}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="group flex min-w-0 basis-full items-center gap-3 sm:flex-1 sm:basis-auto"
-            >
-              <DriveIcon mime={a.mime_type} />
-              <span className="min-w-0">
-                <span className="flex items-center gap-1.5">
-                  <span className="truncate text-sm font-medium group-hover:underline">{a.name}</span>
-                  <ExternalLink className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
-                </span>
-                <span className="block text-xs text-muted-foreground">
-                  {DRIVE_KIND_LABEL[driveKind(a.mime_type)]}
-                  {by && ` added by ${by.display_name || by.username}`}
-                </span>
-              </span>
-            </a>
-            {task && (
-              <button
-                type="button"
-                onClick={() => onOpenTask(task)}
-                className="ml-12 min-w-0 flex-1 truncate text-left text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline sm:ml-0 sm:max-w-64"
-              >
-                {task.title}
-              </button>
-            )}
-            <span className="shrink-0 font-code text-xs text-muted-foreground">
-              {shortDate.format(new Date(a.created_at))}
-            </span>
-          </li>
-        )
-      })}
-    </ul>
+    <div
+      className={cn(
+        'overflow-hidden rounded-md border-2 border-border bg-pass-v4 lg:grid lg:h-[calc(100svh-6.5rem)] lg:min-h-[32rem]',
+        wide ? 'lg:grid-cols-1' : 'lg:grid-cols-[20rem_minmax(0,1fr)]',
+      )}
+    >
+      <aside aria-label="Project files" className={cn('min-h-0 overflow-y-auto lg:border-r-2 lg:border-border', wide && 'lg:hidden')}>
+        <AddFromDrive onAdd={onAdd} />
+        {files.length > 0 && (
+          <ul className="p-1.5">
+            {files.map((file) => (
+              <li key={file.id}>
+                <TreeRow
+                  file={asDriveFile(file)}
+                  {...tree}
+                  action={
+                    canRemove(file) && (
+                      <Button
+                        variant="ghost"
+                        size="icon-xs"
+                        aria-label={`Remove ${file.name} from this project`}
+                        className="lg:opacity-0 lg:group-hover/row:opacity-100 lg:focus-visible:opacity-100"
+                        onClick={() => onRemove(file)}
+                      >
+                        <X />
+                      </Button>
+                    )
+                  }
+                />
+              </li>
+            ))}
+          </ul>
+        )}
+        {fromTasks.length > 0 && (
+          <section aria-labelledby="files-from-tasks" className="border-t-2 border-border p-1.5 first-of-type:border-t-0">
+            <h2 id="files-from-tasks" className="px-2 pt-2 pb-1 text-sm font-semibold">
+              Attached to tasks
+            </h2>
+            <ul>
+              {fromTasks.map((a) => (
+                <li key={a.id}>
+                  <TreeRow file={asDriveFile(a)} detail={taskById.get(a.task_id)?.title} {...tree} />
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+        {files.length === 0 && fromTasks.length === 0 && (
+          <p className="px-4 py-8 text-center text-sm text-muted-foreground">
+            Add your Drive folder once and the whole team works from it here.
+          </p>
+        )}
+      </aside>
+
+      <div className="hidden min-h-0 min-w-0 flex-col lg:flex">
+        {open ? (
+          <DriveFrame
+            file={open}
+            title={open.name}
+            onUseSheet={onUseSheet}
+            actions={
+              <>
+                <Button variant="ghost" size="icon" aria-pressed={wide} aria-label={wide ? 'Show the file list' : 'Hide the file list'} onClick={() => setWide((v) => !v)}>
+                  <PanelLeft />
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  aria-label="Close this file"
+                  onClick={() => {
+                    setWide(false)
+                    onOpen(null)
+                  }}
+                >
+                  <X />
+                </Button>
+              </>
+            }
+          />
+        ) : (
+          <div className="grid flex-1 place-items-center p-10 text-center">
+            <div>
+              <p className="font-display text-5xl leading-[0.9] uppercase">Open a file</p>
+              <p className="mx-auto mt-4 max-w-sm text-muted-foreground">
+                Docs, Sheets and Slides open here, ready to edit with everyone else.
+              </p>
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
   )
 }

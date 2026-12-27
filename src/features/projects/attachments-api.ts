@@ -29,6 +29,8 @@ export async function addAttachments(taskId: string, userId: string, files: Driv
 }
 
 export async function removeAttachment(id: string) {
-  const { error } = await supabase.from('task_attachments').delete().eq('id', id)
+  // A refused delete is not an error in the database: it simply removes nothing.
+  const { data, error } = await supabase.from('task_attachments').delete().eq('id', id).select('id')
   if (error) throw error
+  if (data.length === 0) throw new Error('Not allowed to remove this file.')
 }

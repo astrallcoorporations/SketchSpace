@@ -9,6 +9,8 @@ import {
   Bell,
   Settings,
   FileUp,
+  Brush,
+  BookImage,
   type LucideIcon,
 } from 'lucide-react'
 
@@ -31,6 +33,8 @@ export const navGroups: NavGroup[] = [
     label: 'Make',
     items: [
       { label: 'Portfolio', href: '/portfolio', icon: GalleryVertical },
+      { label: 'Draw', href: '/draw', icon: Brush },
+      { label: 'PDF maker', href: '/pdf', icon: BookImage },
       { label: 'Projects', href: '/projects', icon: FolderKanban },
       { label: 'Shared Files', href: '/shared-files', icon: FileUp },
     ],
