@@ -1,5 +1,7 @@
 /** Google Drive links and the optional Google file picker. */
 
+import { supabase } from '@/lib/supabase'
+
 const API_KEY = import.meta.env.VITE_GOOGLE_API_KEY as string | undefined
 const CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID as string | undefined
 const PICK_SCOPE = 'https://www.googleapis.com/auth/drive.file'
@@ -172,6 +174,14 @@ export async function preloadPicker() {
 
 // Held in memory only: the token never reaches our database or browser storage.
 const tokens = new Map<string, { value: string; expires: number }>()
+let tokenOwner: string | null = null
+
+// On a shared computer the next person must not inherit someone else's Google access.
+supabase.auth.onAuthStateChange((_event, session) => {
+  const user = session?.user.id ?? null
+  if (user !== tokenOwner) tokens.clear()
+  tokenOwner = user
+})
 
 function heldToken(scope: string) {
   const held = tokens.get(scope)
@@ -181,13 +191,15 @@ function heldToken(scope: string) {
 function requestToken(scope: string): Promise<string | null> {
   const held = heldToken(scope)
   if (held) return Promise.resolve(held)
+  const askedBy = tokenOwner
   return new Promise((resolve, reject) => {
     googleWindow()
       .google.accounts.oauth2.initTokenClient({
         client_id: CLIENT_ID!,
         scope,
         callback: (r) => {
-          if (r.access_token) {
+          if (askedBy !== tokenOwner) resolve(null)
+          else if (r.access_token) {
             tokens.set(scope, {
               value: r.access_token,
               expires: Date.now() + (Number(r.expires_in ?? 3600) - 60) * 1000,
